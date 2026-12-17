@@ -75,8 +75,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   @keyframes pop { from { transform: translateY(8px); opacity: .4; } to { transform: none; opacity: 1; } }
 
   h1.title { margin: 0; text-align: center; font-size: clamp(30px, 7vw, 56px); font-weight: 900; letter-spacing: .02em;
-    color: #c1272d; text-shadow: 2px 2px 0 #ffd23f, 4px 4px 0 rgba(42,36,56,.85); line-height: 1.15; }
-  .subtitle { text-align: center; font-weight: 800; color: #5b4320; margin: 12px auto 4px; font-size: clamp(15px,3.4vw,19px); max-width: 640px; line-height: 1.6; }
+    color: #c1272d; text-shadow: 2px 2px 0 #ffd23f, 4px 4px 0 rgba(42,36,56,.85); line-height: 1.15; white-space: nowrap; }
   .versus { display: flex; align-items: flex-end; justify-content: center; gap: clamp(18px, 8vw, 90px); margin: 18px 0 6px; }
   .sprite { image-rendering: pixelated; }
   .sprite svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
@@ -93,10 +92,9 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     font-weight: 900; font-size: 18px; border: 3px solid #2a2438; margin-bottom: 8px; }
   .howto h3 { margin: 0 0 6px; font-size: 18px; }
   .howto p { margin: 0; line-height: 1.65; color: #4a4232; font-size: 15px; }
-  .cheat { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 18px; }
-  .cheat span { background: #2a2438; color: #ffe9a8; font-weight: 900; padding: 8px 13px; font-size: 15px;
-    border: 3px solid #100d18; box-shadow: 4px 4px 0 rgba(24,44,80,.35); }
-  .cheat b { color: #7ee787; }
+  .bgm-row { display: flex; justify-content: center; margin-top: 18px; }
+  .bgm-wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+  .bgm-wrap iframe { width: 1px; height: 1px; border: 0; }
 
   /* ---- arena ---- */
   .arena-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
@@ -188,11 +186,10 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   .shake { animation: shake .35s steps(2) 2; }
   @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
   .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 8px; }
-  .step-btn { border: 4px solid #211d2e; padding: 16px 8px 13px; font-weight: 900; color: #fff;
+  .step-btn { border: 4px solid #211d2e; padding: 24px 8px 21px; font-weight: 900; color: #fff;
     box-shadow: 0 7px 0 #211d2e; transition: transform .05s, box-shadow .05s; }
   .step-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 #211d2e; }
   .step-btn .op { display: block; font-size: clamp(28px,6vw,40px); line-height: 1.1; text-shadow: 3px 3px 0 rgba(0,0,0,.3); }
-  .step-btn .sub { display: block; font-size: 14px; margin-top: 5px; opacity: .95; }
   .step-btn.mul1000 { background: #2f7fe0; } .step-btn.div1000 { background: #7b5ea7; }
   .step-btn.mul100 { background: #159a8c; } .step-btn.div100 { background: #5b8c5a; }
   .step-btn.mul60 { background: #e07b2f; } .step-btn.div60 { background: #c1272d; }
@@ -248,8 +245,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   <!-- ===== HOME ===== -->
   <section class="view active" id="view-home">
     <div class="panel">
-      <h1 class="title">單位換算<br>打怪遊戲</h1>
-      <p class="subtitle">不用算出答案！只要選對換算步驟：×1000、÷1000、×60、÷60（還有公尺↔公分的 ×100、÷100）。答對 10 題集滿能量，全班一起打怪！</p>
+      <h1 class="title">單位換算打怪遊戲</h1>
       <div class="versus">
         <div class="sprite bob" id="homeHero" style="width:clamp(96px,20vw,140px)" role="img" aria-label="像素小勇者"></div>
         <div class="vs">VS</div>
@@ -270,18 +266,12 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
         <div class="card"><span class="num">2</span><h3>集滿能量</h3><p>答對 10 題換得 10 點戰鬥能量，自動進入打怪頁面。</p></div>
         <div class="card"><span class="num">3</span><h3>全班打怪</h3><p>每攻擊一次消耗 1 點能量，全班的傷害一起扣怪獸的血。能量用完就回練功頁再練 10 題。</p></div>
       </div>
-      <div class="cheat" aria-label="換算小抄">
-        <span>公里 → 公尺 <b>×1000</b></span>
-        <span>公尺 → 公里 <b>÷1000</b></span>
-        <span>公尺 → 公分 <b>×100</b></span>
-        <span>公分 → 公尺 <b>÷100</b></span>
-        <span>每時 → 每分 <b>÷60</b></span>
-        <span>每分 → 每秒 <b>÷60</b></span>
-        <span>每秒 → 每分 <b>×60</b></span>
-        <span>每分 → 每時 <b>×60</b></span>
+      <div class="bgm-row">
+        <button type="button" class="btn ghost small" id="bgmBtn" aria-pressed="false">♪ 背景音樂：播放</button>
       </div>
+      <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     </div>
-    <p class="foot-note">速度換算：長度換成小單位，數字變大（乘）；每時變每分、每分變每秒，數字變小（除）。</p>
+    <p class="foot-note">瑞穗國小張老師設計</p>
   </section>
 
   <!-- ===== TEACHER ===== -->
@@ -378,15 +368,15 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       <div class="picked" id="pickedRow"></div>
       <div class="feedback" id="feedback" aria-live="polite">依序點選需要的換算步驟，不用算出數字喔！</div>
       <div class="steps-grid" id="stepsGrid">
-        <button type="button" class="step-btn mul1000" data-step="×1000"><span class="op">×1000</span><span class="sub">公里 → 公尺</span></button>
-        <button type="button" class="step-btn div1000" data-step="÷1000"><span class="op">÷1000</span><span class="sub">公尺 → 公里</span></button>
-        <button type="button" class="step-btn mul100" data-step="×100"><span class="op">×100</span><span class="sub">公尺 → 公分</span></button>
-        <button type="button" class="step-btn div100" data-step="÷100"><span class="op">÷100</span><span class="sub">公分 → 公尺</span></button>
-        <button type="button" class="step-btn mul60" data-step="×60"><span class="op">×60</span><span class="sub">每秒→每分・每分→每時</span></button>
-        <button type="button" class="step-btn div60" data-step="÷60"><span class="op">÷60</span><span class="sub">每時→每分・每分→每秒</span></button>
+        <button type="button" class="step-btn mul1000" data-step="×1000"><span class="op">×1000</span></button>
+        <button type="button" class="step-btn div1000" data-step="÷1000"><span class="op">÷1000</span></button>
+        <button type="button" class="step-btn mul100" data-step="×100"><span class="op">×100</span></button>
+        <button type="button" class="step-btn div100" data-step="÷100"><span class="op">÷100</span></button>
+        <button type="button" class="step-btn mul60" data-step="×60"><span class="op">×60</span></button>
+        <button type="button" class="step-btn div60" data-step="÷60"><span class="op">÷60</span></button>
       </div>
     </div>
-    <div class="reminder">小抄：公里→公尺 <b>×1000</b>　公尺→公分 <b>×100</b>　每時→每分 <b>÷60</b>　每分→每秒 <b>÷60</b><br>速度裡：長度換小單位要乘，每段時間變短要除！</div>
+    <div class="reminder">小抄：公里→公尺 <b>×1000</b>　公尺→公里 <b>÷1000</b>　公尺→公分 <b>×100</b>　公分→公尺 <b>×100</b><br>時速→分速 <b>÷60</b>　分速→秒速 <b>÷60</b></div>
   </section>
 
   <!-- ===== STUDENT BATTLE ===== -->
@@ -591,6 +581,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   }
   var VIEWS = ['home', 'teacher', 'join', 'train', 'battle'];
   function show(view) {
+    if (view !== 'home' && typeof pauseBgm === 'function') pauseBgm();
     VIEWS.forEach(function (v) { $('view-' + v).classList.toggle('active', v === view); });
     window.scrollTo(0, 0);
   }
@@ -1029,6 +1020,39 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   enterBtn.style.display = 'none';
   enterBtn.addEventListener('click', enterBattle);
   document.querySelector('.train-top').appendChild(enterBtn);
+
+  /* 首頁背景音樂（YouTube，點擊後播放並循環；離開首頁自動暫停） */
+  var bgmStarted = false, bgmPlaying = false;
+  function bgmCommand(func) {
+    var frame = $('bgmFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+    }
+  }
+  function renderBgmBtn() {
+    $('bgmBtn').textContent = bgmPlaying ? '♪ 背景音樂：暫停' : '♪ 背景音樂：播放';
+    $('bgmBtn').setAttribute('aria-pressed', String(bgmPlaying));
+  }
+  function pauseBgm() {
+    if (!bgmPlaying) return;
+    bgmPlaying = false;
+    bgmCommand('pauseVideo');
+    renderBgmBtn();
+  }
+  $('bgmBtn').addEventListener('click', function () {
+    if (!bgmStarted) {
+      bgmStarted = true;
+      bgmPlaying = true;
+      $('bgmFrame').src = 'https://www.youtube.com/embed/eDgHG-ScLLQ?autoplay=1&loop=1&playlist=eDgHG-ScLLQ&controls=0&enablejsapi=1&rel=0';
+    } else if (bgmPlaying) {
+      pauseBgm();
+      return;
+    } else {
+      bgmPlaying = true;
+      bgmCommand('playVideo');
+    }
+    renderBgmBtn();
+  });
 
   $('soundBtn').addEventListener('click', function () {
     soundOn = !soundOn;
