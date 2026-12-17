@@ -196,8 +196,9 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   .reminder { margin-top: 16px; text-align: center; font-weight: 900; color: #17456e; background: rgba(255,253,244,.92);
     border: 3px solid #2a2438; padding: 11px 14px; line-height: 1.9; box-shadow: 5px 5px 0 rgba(24,44,80,.3); }
   .reminder b { color: #c1272d; }
-  .banner { display: none; margin-bottom: 14px; background: #fff3cd; border: 3px solid #8a5a12; color: #6b4a08;
-    font-weight: 900; padding: 11px 15px; line-height: 1.6; box-shadow: 5px 5px 0 rgba(24,44,80,.3); }
+  .banner { display: none; margin: 0 auto 12px; width: fit-content; max-width: 100%; background: #fff8e1;
+    border: 2px solid #b07d10; color: #6b4a08; font-weight: 800; font-size: 13.5px; padding: 6px 16px;
+    border-radius: 999px; line-height: 1.5; text-align: center; box-shadow: 3px 3px 0 rgba(24,44,80,.25); }
   .banner.show { display: block; }
   .pips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 14px 0 4px; }
   .pip { width: 30px; height: 30px; border: 3px solid #211d2e; background: #3a3049; display: grid; place-items: center;
@@ -335,7 +336,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   <section class="view" id="view-join">
     <div class="panel join-panel">
       <h2>學生版：加入戰鬥</h2>
-      <p>輸入老師投影幕上的 6 位數房號，再填你的座號或暱稱，就可以開始練功。答對 10 題集滿能量，就能進場打怪！</p>
+      <p>掃 QR 進來的同學房號會自動帶入；也可以輸入老師投影幕上的 6 位數房號。再填你的座號或暱稱就可以開始練功——連線在背景自動進行，不用等連上才能答題。答對 10 題集滿能量，就能進場打怪！</p>
       <label class="field">
         <span>房號（6 位數字）</span>
         <input type="text" id="joinRoom" inputmode="numeric" maxlength="6" placeholder="例如 123456" autocomplete="off" />
@@ -403,7 +404,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
           <p id="sVictoryText">太厲害了！等老師換下一隻怪，或先回練功場集能量。</p>
           <div class="btn-row">
             <button type="button" class="btn blue" id="victoryTrainBtn">回練功場</button>
-            <button type="button" class="btn green" id="victoryNextBtn" style="display:none">本機模式：下一隻</button>
+            <button type="button" class="btn green" id="victoryNextBtn" style="display:none">下一隻怪</button>
           </div>
         </div>
       </div>
@@ -615,43 +616,207 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
 
   /* ================= 即時同步（ntfy.sh 免註冊即時服務） =================
-     topic 由房號決定：speedgame-unit-<房號>
-     學生發布 attack / join / hello；教師彙總扣血後發布 state，學生依 state 更新血量。 */
+     topic 由房號決定：speedgame-unit-<房號>（教師、學生共用同一函式，命名完全一致）
+     學生發布 attack / hello；教師彙總扣血後發布 state，學生依 state 更新血量。
+     可靠性設計（避免「連不上老師房間」）：
+     1. 訂閱帶 since 回補：學生加入時回補最近 3 分鐘的 state，不會因訂閱尚未
+        建立、教師回覆太快而漏接；斷線重連也從最後收到的時間回補。
+     2. 發布佇列＋自動重試：attack 送出失敗會排隊重送（id 不變，教師端去重），
+        不會遺失；state / hello 只保留最新一筆，避免塞車。
+     3. EventSource 斷線自動重連；連不上時另以 HTTPS 輪詢（poll）備援收訊息。
+     4. 連線狀態只顯示小提示，永遠不阻擋學生練功與攻擊。 */
   var role = null;            // 'teacher' | 'student'
   var room = null;
   var myName = '';
-  var es = null;
+  var es = null, esOpen = false;
   var heartbeat = null;
+  var msgHandler = null, statusHandler = null;
+  var seenMsgIds = {}, seenCount = 0;
+  var publishQueue = [], publishing = false, inFlight = null;
+  var publishRetryTimer = null, publishBackoff = 2000;
+  var reconnectTimer = null, reconnectBackoff = 2000;
+  var pollTimer = null, pollInFlight = false;
+  var lastMsgTimeSec = 0, pollSinceSec = 0, syncGen = 0;
 
-  function topic() { return 'speedgame-unit-' + room; }
+  function normalizeRoom(v) {
+    return String(v == null ? '' : v)
+      .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/\D/g, '').slice(0, 6);
+  }
+  function topic() { return 'speedgame-unit-' + normalizeRoom(room); }
+  function nowSec() { return Math.floor(Date.now() / 1000); }
+
+  function fetchTimeout(url, opts, ms) {
+    opts = opts || {};
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = null;
+    if (ctrl) {
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || 8000);
+    }
+    return fetch(url, opts).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function clearPublishQueue() {
+    publishQueue = publishQueue.filter(function (q) { return q === inFlight; });
+    publishBackoff = 2000;
+  }
   function publish(msg) {
-    if (!room) return Promise.resolve(false);
-    msg.room = room; msg.ts = Date.now(); msg.id = msg.id || uid();
-    return fetch('https://ntfy.sh/' + topic(), { method: 'POST', body: JSON.stringify(msg) })
-      .then(function (r) { return r.ok; })
-      .catch(function () { return false; });
+    if (!room) return;
+    msg.room = normalizeRoom(room);
+    msg.ts = msg.ts || Date.now();
+    msg.id = msg.id || uid();
+    if (msg.type === 'state' || msg.type === 'hello' || msg.type === 'join') {
+      publishQueue = publishQueue.filter(function (q) {
+        return q === inFlight || !(q.msg.type === msg.type && q.room === msg.room);
+      });
+    }
+    publishQueue.push({ room: msg.room, topic: topic(), msg: msg });
+    flushQueue();
+  }
+  function flushQueue() {
+    if (publishing || !publishQueue.length) return;
+    var item = publishQueue[0];
+    if (item.room !== normalizeRoom(room)) {   // 已換房間：舊訊息不再送出
+      publishQueue.shift();
+      flushQueue();
+      return;
+    }
+    publishing = true;
+    inFlight = item;
+    fetchTimeout('https://ntfy.sh/' + item.topic, {
+      method: 'POST', body: JSON.stringify(item.msg), keepalive: true
+    }, 8000).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var idx = publishQueue.indexOf(item);
+      if (idx >= 0) publishQueue.splice(idx, 1);
+      publishing = false; inFlight = null; publishBackoff = 2000;
+      flushQueue();
+    }).catch(function () {
+      publishing = false; inFlight = null;
+      if (!publishRetryTimer) {
+        publishRetryTimer = setTimeout(function () {
+          publishRetryTimer = null;
+          flushQueue();
+        }, publishBackoff);
+        publishBackoff = Math.min(15000, Math.round(publishBackoff * 1.8));
+      }
+    });
+  }
+
+  function deliverMsg(outerTime, msg) {
+    if (!msg || msg.room !== normalizeRoom(room)) return;
+    if (msg.id) {
+      if (seenMsgIds[msg.id]) return;
+      seenMsgIds[msg.id] = true;
+      if (++seenCount > 600) { seenMsgIds = {}; seenCount = 0; }
+    }
+    if (outerTime && outerTime > lastMsgTimeSec) lastMsgTimeSec = outerTime;
+    if (msgHandler) msgHandler(msg);
+  }
+  function parseOuter(outer) {
+    if (!outer || !outer.message) return;
+    try { deliverMsg(outer.time || 0, JSON.parse(outer.message)); } catch (e) { /* 非本遊戲的訊息略過 */ }
+  }
+  function onSyncOpen() {
+    flushQueue();
+    if (role === 'student') sendHello();        // (重)連上就請教師回傳最新血量
+    else if (role === 'teacher') publishState('', 0);
+  }
+  function connectEs(gen) {
+    var since = pollSinceSec || nowSec();
+    try {
+      es = new EventSource('https://ntfy.sh/' + topic() + '/sse?since=' + since);
+    } catch (e) {
+      if (statusHandler) statusHandler(false);
+      scheduleReconnect(gen);
+      return;
+    }
+    es.onopen = function () {
+      if (gen !== syncGen) return;
+      esOpen = true;
+      reconnectBackoff = 2000;
+      if (statusHandler) statusHandler(true);
+      onSyncOpen();
+    };
+    es.onerror = function () {
+      if (gen !== syncGen) return;
+      esOpen = false;
+      if (statusHandler) statusHandler(false);
+      startPolling();
+      if (es && es.readyState === 2) scheduleReconnect(gen);  // CLOSED 才手動重連，其餘瀏覽器自動重試
+    };
+    es.onmessage = function (ev) {
+      if (gen !== syncGen) return;
+      try { parseOuter(JSON.parse(ev.data)); } catch (e) { /* 略過 */ }
+    };
+  }
+  function scheduleReconnect(gen) {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(function () {
+      reconnectTimer = null;
+      if (gen !== syncGen) return;
+      if (lastMsgTimeSec) pollSinceSec = Math.max(pollSinceSec, lastMsgTimeSec - 2);
+      connectEs(gen);
+    }, reconnectBackoff);
+    reconnectBackoff = Math.min(15000, Math.round(reconnectBackoff * 1.8));
   }
   function subscribe(onMsg, onStatus) {
-    if (es) { es.close(); es = null; }
-    try {
-      es = new EventSource('https://ntfy.sh/' + topic() + '/sse');
-    } catch (e) { onStatus(false); return; }
-    es.onopen = function () { onStatus(true); };
-    es.onerror = function () { onStatus(false); };
-    es.onmessage = function (ev) {
-      try {
-        var outer = JSON.parse(ev.data);
-        if (!outer || !outer.message) return;
-        var msg = JSON.parse(outer.message);
-        if (msg && msg.room === room) onMsg(msg);
-      } catch (e) { /* 非本遊戲的訊息略過 */ }
-    };
+    msgHandler = onMsg;
+    statusHandler = onStatus;
+    syncGen++;
+    var gen = syncGen;
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+    esOpen = false;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    reconnectBackoff = 2000;
+    connectEs(gen);
+    startPolling();
+  }
+  /* HTTPS 輪詢備援：SSE 連不上（或學生尚未同步到血量）時，定期抓回漏接的訊息 */
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(pollOnce, 6000);
+  }
+  function pollOnce() {
+    if (pollInFlight || !room || !msgHandler) return;
+    if (esOpen && role === 'teacher') return;
+    if (esOpen && role === 'student' && synced) return;
+    pollInFlight = true;
+    var gen = syncGen;
+    var since = pollSinceSec || (nowSec() - 180);
+    fetchTimeout('https://ntfy.sh/' + topic() + '/json?poll=1&since=' + since, {}, 8000)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (text) {
+        pollInFlight = false;
+        if (gen !== syncGen) return;
+        String(text || '').split('\n').forEach(function (line) {
+          line = line.trim();
+          if (!line) return;
+          try {
+            var outer = JSON.parse(line);
+            if (outer.time && outer.time > pollSinceSec) pollSinceSec = outer.time;
+            parseOuter(outer);
+          } catch (e) { /* 略過 */ }
+        });
+        var floor = nowSec() - 30;
+        if (pollSinceSec < floor) pollSinceSec = floor;
+      })
+      .catch(function () { pollInFlight = false; });
   }
 
   /* ================= 教師版 ================= */
   var teacherStarted = false, teacherRoom = null;
   var tLevel = 1, tHp = 1000, tMax = 1000, tTotal = 0;
   var tJoined = {}, tSeenAttacks = {}, tRenderedLevel = 0;
+  var teacherSession = '', stateSeq = 0;
+  var stateBroadcastTimer = null, pendingLastName = '', pendingLastDmg = 0;
 
   function genRoom() { return String(Math.floor(100000 + Math.random() * 900000)); }
 
@@ -678,11 +843,23 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     while (ul.children.length > 14) ul.removeChild(ul.lastChild);
   }
   function publishState(lastName, lastDmg) {
+    stateSeq++;
     publish({
-      type: 'state', level: tLevel, hp: tHp, maxHp: tMax, totalDmg: tTotal,
+      type: 'state', session: teacherSession, seq: stateSeq,
+      level: tLevel, hp: tHp, maxHp: tMax, totalDmg: tTotal,
       joined: Object.keys(tJoined).length,
       lastName: lastName || '', lastDmg: lastDmg || 0
     });
+  }
+  /* 多位學生同時加入/攻擊時合併廣播，避免瞬間大量訊息被同步服務限流 */
+  function scheduleStateBroadcast(lastName, lastDmg) {
+    if (lastName) { pendingLastName = lastName; pendingLastDmg = lastDmg || 0; }
+    if (stateBroadcastTimer) return;
+    stateBroadcastTimer = setTimeout(function () {
+      stateBroadcastTimer = null;
+      publishState(pendingLastName, pendingLastDmg);
+      pendingLastName = ''; pendingLastDmg = 0;
+    }, 350);
   }
   function applyTeacherAttack(name, dmg, countJoin) {
     if (tHp <= 0) return;
@@ -695,7 +872,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     floatDamage(slot, '-' + dmg);
     sfx.hurt();
     renderTeacher();
-    publishState(name, dmg);
+    scheduleStateBroadcast(name, dmg);
     if (tHp <= 0) { sfx.victory(); confetti($('teacherArena')); }
     if (bridgeActive()) syncStudentFromTeacher(name, dmg);
   }
@@ -703,7 +880,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     if (msg.type === 'join' || msg.type === 'hello') {
       if (msg.name) tJoined[msg.name] = true;
       renderTeacher();
-      publishState('', 0);
+      scheduleStateBroadcast('', 0);
     } else if (msg.type === 'attack') {
       if (!msg.id || tSeenAttacks[msg.id]) return;
       tSeenAttacks[msg.id] = true;
@@ -715,7 +892,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     $('tDot').className = 'dot ' + (ok ? 'on' : 'off');
     $('tStatus').textContent = ok
       ? '已連線：全班傷害即時同步中'
-      : '連線異常：目前為本機示範（檢查網路，連線會自動重試）';
+      : '連線重試中…學生仍可先練功，攻擊會在連上後自動補送同步';
   }
   function updateQr() {
     var link = $('shareLink').value.trim();
@@ -724,7 +901,26 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       box.innerHTML = '<div class="qr-hint">在下方貼上這個遊戲的公開連結，就會產生 QR Code，學生掃描後直接進入學生版並帶入房號。也可以請學生直接輸入上方的房號。</div>';
       return;
     }
-    var url = link + (link.indexOf('?') >= 0 ? '&' : '?') + 'room=' + room + '&role=student';
+    var url = null;
+    try {
+      var u = new URL(link);
+      u.hash = '';
+      u.searchParams.set('room', normalizeRoom(room));
+      u.searchParams.set('role', 'student');
+      url = u.toString();
+    } catch (e) {
+      if (/^https?:\/\//i.test(link)) {
+        var base = link.split('#')[0]
+          .replace(/([?&])(room|role)=[^&]*&?/g, '$1')
+          .replace(/[?&]$/, '');
+        url = base + (base.indexOf('?') >= 0 ? '&' : '?') +
+          'room=' + normalizeRoom(room) + '&role=student';
+      }
+    }
+    if (!url) {
+      box.innerHTML = '<div class="qr-hint">連結格式看起來不完整，請貼上完整的 https:// 公開連結；也可以請學生直接輸入上方房號 ' + esc(room) + ' 加入。</div>';
+      return;
+    }
     if (typeof QRCode === 'undefined') {
       box.innerHTML = '<div class="qr-hint">QR 產生器載入失敗，請學生輸入房號 ' + esc(room) + ' 加入。</div>';
       return;
@@ -737,11 +933,17 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     if (!teacherStarted) {
       room = genRoom();
       teacherRoom = room;
+      teacherSession = uid();
+      stateSeq = 0;
       tLevel = 1; tMax = maxHpFor(1); tHp = tMax; tTotal = 0;
       tJoined = {}; tSeenAttacks = {}; tRenderedLevel = 0;
       teacherStarted = true;
+      clearPublishQueue();
+      pollSinceSec = nowSec() - 5;
+      lastMsgTimeSec = 0;
     } else {
       room = teacherRoom;
+      pollSinceSec = lastMsgTimeSec ? Math.max(0, lastMsgTimeSec - 2) : nowSec() - 120;
     }
     show('teacher');
     renderTeacher();
@@ -757,16 +959,22 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   /* ================= 學生版 ================= */
   var energy = 0, totalCorrect = 0;
   var deck = [], deckIdx = 0, currentQ = null, remaining = [], picked = [], locked = false;
-  var synced = false, localMode = false;
+  var synced = false;         // 是否已收到教師房間的血量（收到後不因斷線退回本機）
+  var connOk = false;         // 即時同步連線是否暢通（只影響小提示，不阻擋操作）
   var sLevel = 1, sHp = 1000, sMax = 1000, sJoined = 1, sLastText = '還沒有人攻擊', sRenderedLevel = 0;
   var localLevel = 1, localHp = 1000, localMax = 1000;
-  var syncTimer = null, pendingTimer = null, lastOwnAttackAt = 0;
+  var lastOwnAttackAt = 0;
+  var lastStateSession = '', lastStateSeq = 0, helloTimer = null;
+
+  function sendHello() {
+    if (role === 'student' && room) publish({ type: 'hello', name: myName });
+  }
 
   function bridgeActive() {
     return role === 'student' && teacherStarted && teacherRoom === room;
   }
   function syncStudentFromTeacher(lastName, lastDmg) {
-    synced = true; localMode = false;
+    synced = true;
     sLevel = tLevel; sHp = tHp; sMax = tMax;
     sJoined = Math.max(1, Object.keys(tJoined).length);
     if (lastName) sLastText = '剛剛：' + lastName + ' 造成 ' + lastDmg + ' 傷害';
@@ -778,9 +986,16 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       ? { level: sLevel, hp: sHp, max: sMax }
       : { level: localLevel, hp: localHp, max: localMax };
   }
+  /* 連線狀態小提示：不阻擋練功與攻擊，連上後自動消失 */
   function updateBanners() {
     var text = '';
-    if (localMode) text = '目前連不上教師房間，先用本機模式打怪練習；連上後會自動同步全班血量。';
+    if (!synced) {
+      text = connOk
+        ? '已連上同步服務，等待教師房間回應…可先練功，連上後自動同步'
+        : '連線中…可先練功答題，連上教師房間後自動同步，攻擊不會遺失';
+    } else if (!connOk) {
+      text = '連線暫時中斷，自動重連中…可繼續練功攻擊，連上後自動補送同步';
+    }
     [$('trainBanner'), $('battleBanner')].forEach(function (b) {
       b.textContent = text;
       b.classList.toggle('show', !!text);
@@ -870,12 +1085,15 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   function renderBattle() {
     var cur = curMonster();
     var m = monsterFor(cur.level);
-    $('sMonsterName').textContent = m.name + '（第 ' + cur.level + ' 隻）' + (synced ? '' : '・本機模式');
+    $('sMonsterName').textContent = m.name + '（第 ' + cur.level + ' 隻）' + (synced ? '' : '・連線中');
     if (sRenderedLevel !== cur.level) { renderSprite($('sMonster'), m.map, m.pal); sRenderedLevel = cur.level; }
     paintHp($('sHpFill'), $('sHpNum'), cur.hp, cur.max);
-    $('sJoined').textContent = synced ? '全班已加入 ' + sJoined + ' 人' : '本機練習模式';
+    $('sJoined').textContent = synced ? '全班已加入 ' + sJoined + ' 人' : '等待連上教師房間';
     $('sLastAttack').textContent = sLastText;
     $('sVictory').classList.toggle('show', cur.hp <= 0);
+    $('sVictoryText').textContent = synced
+      ? '太厲害了！等老師換下一隻怪，或先回練功場集能量。'
+      : '太厲害了！按「下一隻怪」繼續挑戰，或先回練功場集能量。';
     $('victoryNextBtn').style.display = (!synced && cur.hp <= 0) ? '' : 'none';
     $('attackBtn').disabled = energy <= 0 || cur.hp <= 0;
     $('attackBtn').textContent = cur.hp <= 0 ? '怪獸已被打倒' : '攻擊！（剩 ' + energy + ' 點能量）';
@@ -883,9 +1101,12 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   }
   function enterBattle() {
     show('battle');
-    if (!synced && !bridgeActive()) publish({ type: 'hello', name: myName });
     if (bridgeActive()) syncStudentFromTeacher('', 0);
-    $('battleFeedback').textContent = '點「攻擊」消耗 1 點能量，全班一起扣怪獸的血！';
+    else if (!synced) { sendHello(); pollOnce(); }
+    $('battleFeedback').textContent = synced
+      ? '點「攻擊」消耗 1 點能量，全班一起扣怪獸的血！'
+      : '點「攻擊」消耗 1 點能量；連上教師房間後，傷害會自動同步！';
+    updateBanners();
     renderBattle();
   }
   function studentVictoryCheck(prevHp) {
@@ -914,25 +1135,15 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     if (bridgeActive()) {
       applyTeacherAttack(myName, dmg, true);
       $('battleFeedback').textContent = '你造成了 ' + dmg + ' 點傷害！';
-    } else if (synced) {
-      publish({ type: 'attack', name: myName, dmg: dmg });
-      $('battleFeedback').textContent = '攻擊送出！造成 ' + dmg + ' 點傷害，等待全班血量更新…';
-      if (pendingTimer) clearTimeout(pendingTimer);
-      var sentAt = lastOwnAttackAt, sentDmg = dmg, hpAtSend = sHp, levelAtSend = sLevel;
-      pendingTimer = setTimeout(function () {
-        if (synced && lastOwnAttackAt === sentAt) {
-          synced = false; localMode = true;
-          localLevel = levelAtSend; localMax = sMax;
-          localHp = Math.max(0, hpAtSend - sentDmg);
-          sLastText = '剛剛：' + myName + ' 造成 ' + sentDmg + ' 傷害';
-          updateBanners(); renderBattle(); studentVictoryCheck(prevHp);
-        }
-      }, 4500);
     } else {
-      localHp = Math.max(0, localHp - dmg);
+      /* 不論是否已同步都送出攻擊：發布佇列會自動重試，連上後補送，教師以 id 去重 */
+      publish({ type: 'attack', name: myName, dmg: dmg });
+      if (synced) sHp = Math.max(0, sHp - dmg);       // 先即時扣血顯示，教師 state 回來再校正
+      else localHp = Math.max(0, localHp - dmg);
       sLastText = '剛剛：' + myName + ' 造成 ' + dmg + ' 傷害';
-      $('battleFeedback').textContent = '你造成了 ' + dmg + ' 點傷害！';
-      renderBattle();
+      $('battleFeedback').textContent = connOk
+        ? '攻擊送出！你造成了 ' + dmg + ' 點傷害！'
+        : '你造成了 ' + dmg + ' 點傷害！連線恢復後會自動補送到教師房間。';
       studentVictoryCheck(prevHp);
     }
     renderBattle();
@@ -943,10 +1154,14 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   }
   function studentOnMsg(msg) {
     if (msg.type !== 'state') return;
+    if (msg.session) {   // 同一教師場次只接受較新的血量，避免回補的舊狀態覆蓋
+      if (msg.session === lastStateSession && typeof msg.seq === 'number' && msg.seq <= lastStateSeq) return;
+      lastStateSession = msg.session;
+      lastStateSeq = msg.seq || 0;
+    }
     var prevHp = curMonster().hp;
     var wasSynced = synced;
-    synced = true; localMode = false;
-    if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+    synced = true;
     sLevel = msg.level || 1; sHp = msg.hp; sMax = msg.maxHp || maxHpFor(sLevel);
     sJoined = Math.max(1, msg.joined || 1);
     if (msg.lastName) {
@@ -964,44 +1179,40 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     if (wasSynced) studentVictoryCheck(prevHp);
   }
   function studentStatus(ok) {
-    if (!ok && !synced && role === 'student') {
-      localMode = true;
-      updateBanners();
-      renderBattle();
-    }
+    connOk = !!ok;
+    updateBanners();
   }
   function startStudent(roomCode, name) {
     role = 'student';
-    room = roomCode;
+    room = normalizeRoom(roomCode);
     myName = name;
     energy = 0; totalCorrect = 0;
     deck = shuffle(QUESTIONS.map(function (_, i) { return i; })); deckIdx = 0;
-    synced = false; localMode = false;
+    synced = false; connOk = false;
+    lastStateSession = ''; lastStateSeq = 0;
     localLevel = 1; localMax = maxHpFor(1); localHp = localMax;
     sLevel = 1; sMax = maxHpFor(1); sHp = sMax; sJoined = 1;
     sLastText = '還沒有人攻擊'; sRenderedLevel = 0;
     if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+    clearPublishQueue();
+    pollSinceSec = nowSec() - 180;   // 回補最近 3 分鐘的教師血量狀態
+    lastMsgTimeSec = 0;
+    /* 立刻進入練功，不等連線、不等教師確認；連線在背景進行 */
     show('train');
     renderEnergy();
     nextQuestion();
     updateBanners();
+    subscribe(studentOnMsg, studentStatus);
+    sendHello();
+    setTimeout(pollOnce, 1500);
+    if (helloTimer) clearInterval(helloTimer);
+    helloTimer = setInterval(function () {
+      if (role === 'student' && !synced) { sendHello(); pollOnce(); }
+    }, 12000);
     if (bridgeActive()) {
       tJoined[myName] = true;
       syncStudentFromTeacher('', 0);
-      subscribe(studentOnMsg, studentStatus);
-      return;
     }
-    subscribe(studentOnMsg, studentStatus);
-    publish({ type: 'join', name: myName });
-    publish({ type: 'hello', name: myName });
-    if (syncTimer) clearTimeout(syncTimer);
-    syncTimer = setTimeout(function () {
-      if (!synced && role === 'student') {
-        localMode = true;
-        updateBanners();
-        renderBattle();
-      }
-    }, 5000);
   }
 
   /* ================= 初始化與按鈕 ================= */
@@ -1080,7 +1291,11 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   });
   $('newRoomBtn').addEventListener('click', function () {
     room = genRoom(); teacherRoom = room;
+    teacherSession = uid(); stateSeq = 0;
     tJoined = {}; tSeenAttacks = {};
+    clearPublishQueue();
+    pollSinceSec = nowSec() - 5;
+    lastMsgTimeSec = 0;
     $('attackLog').innerHTML = '<li class="empty">新房間已建立，等學生加入！</li>';
     renderTeacher(); updateQr();
     subscribe(teacherOnMsg, teacherStatus);
@@ -1096,7 +1311,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   });
 
   $('joinBtn').addEventListener('click', function () {
-    var code = $('joinRoom').value.trim();
+    var code = normalizeRoom($('joinRoom').value);
     var name = $('joinName').value.trim();
     if (!/^\d{6}$/.test(code)) {
       $('joinError').textContent = '房號是 6 位數字，請看老師投影幕上的房號再輸入一次。';
@@ -1135,13 +1350,21 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     sfx.charge();
   });
 
-  /* QR 掃描帶入：?room=123456&role=student */
+  /* QR 掃描帶入：?room=123456&role=student（也相容 #room=… 形式） */
   var params = new URLSearchParams(window.location.search);
-  var pRoom = params.get('room'), pRole = params.get('role');
-  if (pRole === 'student') {
-    if (pRoom && /^\d{6}$/.test(pRoom)) $('joinRoom').value = pRoom;
+  if (!params.get('room') && window.location.hash) {
+    var hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    if (hashParams.get('room')) params = hashParams;
+  }
+  var pRoom = normalizeRoom(params.get('room')), pRole = params.get('role');
+  if (pRole === 'student' || /^\d{6}$/.test(pRoom)) {
+    if (/^\d{6}$/.test(pRoom)) $('joinRoom').value = pRoom;
     show('join');
     setHud('學生版');
+    setTimeout(function () {
+      var target = /^\d{6}$/.test(pRoom) ? $('joinName') : $('joinRoom');
+      if (target && target.focus) target.focus();
+    }, 60);
   } else if (pRole === 'teacher') {
     startTeacher();
   }
