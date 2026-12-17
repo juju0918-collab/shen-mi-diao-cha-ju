@@ -8,14 +8,14 @@
 <title>單位換算打怪遊戲</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
+  html, body { height: 100%; width: 100%; }
   body {
     margin: 0; overflow: hidden;
     font-family: "PingFang TC", "PingFang SC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
     color: #23202a;
     background: linear-gradient(180deg, #3f9bf0 0%, #63b8f7 42%, #9fdcff 78%, #c9efff 100%);
   }
-  button, input { font: inherit; }
+  button, input, textarea { font: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: .55; }
 
@@ -25,30 +25,33 @@
   .cloud.c2 { width: 92px; height: 34px; top: 96px; right: 5%; animation: drift 58s linear infinite alternate-reverse; }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
 
+  /* 滿版一頁：整個視窗，不捲動 */
   .app {
-    position: relative; z-index: 1; height: 100dvh; max-width: 1500px; margin: 0 auto;
-    display: grid; grid-template-rows: auto minmax(96px, 26dvh) minmax(0, 1fr) auto;
-    gap: clamp(5px, 1.1dvh, 10px);
-    padding: clamp(6px, 1.2dvh, 12px) clamp(8px, 1.4vw, 16px)
-             calc(clamp(6px, 1.2dvh, 12px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    position: relative; z-index: 1; width: 100vw; height: 100dvh; margin: 0;
+    display: grid; grid-template-rows: auto minmax(0, 25dvh) minmax(0, 1fr) auto;
+    gap: clamp(4px, 1dvh, 10px);
+    padding: clamp(5px, 1dvh, 12px) clamp(6px, 1.2vw, 16px)
+             calc(clamp(5px, 1dvh, 12px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
   }
 
   /* ---- header ---- */
-  .hud { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+  .hud { display: flex; align-items: center; gap: clamp(4px, .8vw, 8px); flex-wrap: nowrap; min-width: 0; }
   .hud h1 {
-    margin: 0; white-space: nowrap; font-weight: 900; letter-spacing: .02em;
-    font-size: clamp(19px, 3.4vw, 36px); color: #fff;
+    margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 0 1 auto; min-width: 0; font-weight: 900; letter-spacing: .02em;
+    font-size: clamp(17px, 3.4vw, 36px); color: #fff;
     text-shadow: 2px 2px 0 #c1272d, 4px 4px 0 rgba(20,50,90,.5);
   }
-  .hud .designer { color: #fff; font-weight: 800; white-space: nowrap;
+  .hud .designer { flex: none; color: #fff; font-weight: 800; white-space: nowrap;
     font-size: clamp(11px, 1.6vw, 16px); text-shadow: 2px 2px 0 rgba(20,50,90,.55); }
-  .hud .spacer { flex: 1; }
+  .hud .spacer { flex: 1; min-width: 2px; }
   .hud button {
-    background: #fff; color: #17456e; border: 3px solid #17324d; font-weight: 900;
-    padding: 5px 12px; font-size: clamp(12px, 1.7vw, 16px); min-height: 38px;
+    flex: none; background: #fff; color: #17456e; border: 3px solid #17324d; font-weight: 900;
+    padding: 5px clamp(6px, 1.2vw, 12px); font-size: clamp(11.5px, 1.7vw, 16px); min-height: 38px;
     box-shadow: 3px 3px 0 rgba(20,50,90,.45); white-space: nowrap;
   }
   .hud button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
+  .hud #settingsBtn { background: #ffd23f; color: #5b3a00; }
   .bgm-wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .bgm-wrap iframe { width: 1px; height: 1px; border: 0; }
 
@@ -67,11 +70,11 @@
     background: linear-gradient(180deg, #7cc7ff 0 60%, #8fe06a 60% 73%, #c96f35 73% 100%); }
   .arena-top { position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
     width: min(620px, 72%); text-align: center; z-index: 3; }
-  .monster-name { font-size: clamp(16px, 2.6vw, 27px); font-weight: 900; color: #fff; line-height: 1.15;
+  .monster-name { font-size: clamp(15px, 2.6vw, 27px); font-weight: 900; color: #fff; line-height: 1.15;
     text-shadow: 3px 3px 0 rgba(24,44,80,.65); letter-spacing: .05em; }
   .hp-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
   .hp-label { font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(24,44,80,.7); font-size: clamp(13px,2vw,17px); }
-  .hp-bar { flex: 1; height: clamp(16px, 3dvh, 26px); background: #3a3049; border: 3px solid #211d2e;
+  .hp-bar { flex: 1; height: clamp(15px, 2.8dvh, 26px); background: #3a3049; border: 3px solid #211d2e;
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); overflow: hidden; }
   .hp-fill { height: 100%; width: 100%; background: repeating-linear-gradient(90deg, #43d94f 0 16px, #35b843 16px 20px);
     transition: width .45s steps(8); }
@@ -80,9 +83,9 @@
   .hp-num { font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(24,44,80,.7);
     font-size: clamp(12px,1.9vw,16px); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .stage { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-    gap: clamp(6px, 5vw, 80px); padding-bottom: clamp(8px, 2.4dvh, 22px); }
-  .stage .hero-slot { width: min(15vw, 17dvh, 120px); }
-  .stage .monster-slot { width: min(34vw, 36dvh, 260px); position: relative; }
+    gap: clamp(6px, 5vw, 80px); padding-bottom: clamp(6px, 2dvh, 20px); }
+  .stage .hero-slot { width: min(13vw, 16dvh, 115px); }
+  .stage .monster-slot { width: min(30vw, 29dvh, 300px); position: relative; }
   .hurt { animation: hurt .38s steps(2) 2; }
   @keyframes hurt { 0% { transform: translateX(0); filter: brightness(2.2) saturate(.2); }
     50% { transform: translateX(-9px); } 100% { transform: translateX(7px); filter: none; } }
@@ -101,69 +104,102 @@
     border: 3px solid #2a2438; font-weight: 900; padding: 3px 10px; font-size: clamp(11px,1.7vw,15px); }
 
   /* ---- two player panels ---- */
-  .players { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 1.2vw, 14px); min-height: 0; }
+  .players { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(5px, 1.1vw, 14px); min-height: 0; min-width: 0; }
   .player { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0;
-    padding: clamp(7px, 1.4dvh, 14px) clamp(8px, 1.4vw, 16px); gap: clamp(4px, .9dvh, 9px); }
+    padding: clamp(6px, 1.2dvh, 14px) clamp(7px, 1.3vw, 16px); gap: clamp(3px, .8dvh, 8px); }
   .player.left { background: #d9ecff; box-shadow: inset 0 0 0 3px #f2faff, inset 0 0 0 6px #6fb9e8, 6px 6px 0 rgba(24,44,80,.3); }
   .player.right { background: #ffe3e3; box-shadow: inset 0 0 0 3px #fff6f6, inset 0 0 0 6px #f0a3a3, 6px 6px 0 rgba(24,44,80,.3); }
-  .player-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .player-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .side-badge { flex: none; color: #fff; font-weight: 900; border: 3px solid #211d2e;
     padding: 3px 10px; font-size: clamp(13px, 2vw, 19px); box-shadow: 3px 3px 0 rgba(24,44,80,.35); }
   .left .side-badge { background: #2f7fe0; } .right .side-badge { background: #c1272d; }
   .team-name { flex: 1; min-width: 0; border: 3px solid #2a2438; background: #fffdf4; font-weight: 900;
     padding: 5px 10px; font-size: clamp(14px, 2.2vw, 21px); text-align: center; }
   .team-name:focus { outline: 3px solid #ffd23f; outline-offset: 1px; }
-  .score-chip { flex: none; font-weight: 900; font-size: clamp(11px,1.7vw,15px); white-space: nowrap;
-    background: #fffdf4; border: 3px solid #2a2438; padding: 4px 9px; }
-  .energy-row { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: clamp(12px,1.9vw,17px); }
-  .energy-bar { flex: 1; height: clamp(15px, 2.8dvh, 24px); background: #3a3049; border: 3px solid #211d2e; overflow: hidden; }
+  .status-row { display: grid; gap: 4px; min-width: 0; }
+  .energy-row { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(12px,1.9vw,17px); min-width: 0; }
+  .energy-row .energy-label { flex: none; }
+  .energy-bar { flex: 1; min-width: 0; height: clamp(14px, 2.6dvh, 24px); background: #3a3049; border: 3px solid #211d2e; overflow: hidden; }
   .energy-fill { height: 100%; width: 0%; transition: width .35s steps(6);
     background: repeating-linear-gradient(90deg, #ffd23f 0 14px, #f0b429 14px 18px); }
-  .player.charged .energy-fill { background: repeating-linear-gradient(90deg, #43d94f 0 14px, #35b843 14px 18px); }
-  .energy-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .player.attacking .energy-fill, .player.continuing .energy-fill {
+    background: repeating-linear-gradient(90deg, #43d94f 0 14px, #35b843 14px 18px); }
+  .energy-num { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .chip { font-weight: 900; font-size: clamp(11px,1.7vw,15px); white-space: nowrap;
+    background: #fffdf4; border: 3px solid #2a2438; padding: 2px 8px; }
+  .chip.streak { background: #fff3c4; }
+  .chip.atk { background: #ffd9e2; }
   .q-meta { text-align: center; font-weight: 900; color: #8a5a12; letter-spacing: .06em;
     font-size: clamp(11px, 1.7vw, 15px); line-height: 1.2; }
-  .q-text { text-align: center; font-weight: 900; line-height: 1.3;
-    font-size: clamp(16px, 2.7vw, 34px); min-height: 2.6em; display: grid; place-items: center; padding: 0 2px; }
+  .q-text { text-align: center; font-weight: 900; line-height: 1.28; overflow-wrap: anywhere;
+    font-size: clamp(15px, min(2.7vw, 4.4dvh), 34px); min-height: 2.55em; display: grid; place-items: center; padding: 0 2px; }
   .q-text .blank { color: #c1272d; }
-  .picked { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center;
-    min-height: clamp(30px, 5dvh, 44px); }
-  .picked .slot { min-width: clamp(58px, 9vw, 92px); text-align: center; padding: 5px 8px;
+  .picked { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; align-items: center;
+    min-height: clamp(28px, 4.6dvh, 44px); }
+  .picked .slot { min-width: clamp(52px, 8.5vw, 92px); text-align: center; padding: 4px 7px;
     border: 3px dashed #b08d3e; color: #b08d3e; font-weight: 900; background: rgba(255,253,244,.6);
-    font-size: clamp(14px, 2.2vw, 21px); }
+    font-size: clamp(13px, 2.1vw, 21px); overflow-wrap: anywhere; }
   .picked .slot.done { border-style: solid; border-color: #211d2e; background: #43d94f; color: #fff;
     box-shadow: 3px 3px 0 rgba(24,44,80,.35); }
   .picked .arrow { font-weight: 900; color: #8a5a12; }
-  .feedback { text-align: center; font-weight: 900; line-height: 1.4;
-    font-size: clamp(12.5px, 1.9vw, 18px); min-height: 2.8em; display: grid; place-items: center; padding: 0 4px; }
+  .feedback { text-align: center; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere;
+    font-size: clamp(12px, 1.85vw, 18px); min-height: 2.7em; display: grid; place-items: center; padding: 0 4px; }
   .feedback.good { color: #1e7d32; } .feedback.bad { color: #c1272d; }
   .shake { animation: shake .35s steps(2) 2; }
   @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .attack-bar { display: none; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    font-weight: 900; font-size: clamp(12px,1.8vw,16px); color: #8a1c3a; }
+  .player.continuing .attack-bar { display: flex; }
+  .attack-bar button { border: 3px solid #211d2e; background: #ef476f; color: #fff; font-weight: 900;
+    padding: 5px 16px; font-size: clamp(13px,2vw,18px); box-shadow: 0 4px 0 #211d2e; }
+  .attack-bar button:active { transform: translateY(3px); box-shadow: 0 1px 0 #211d2e; }
   .steps-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: 1fr 1fr; gap: clamp(5px, 1vw, 12px); }
-  .step-btn { border: 4px solid #211d2e; font-weight: 900; color: #fff; min-height: 0; padding: 2px;
-    font-size: clamp(16px, 3vw, 36px); box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
-    text-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+    grid-auto-rows: 1fr; gap: clamp(5px, 1vw, 12px); }
+  .step-btn { border: 4px solid #211d2e; font-weight: 900; color: #fff; min-height: 0; min-width: 0; padding: 2px;
+    font-size: clamp(15px, min(3vw, 5dvh), 36px); box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
+    text-shadow: 3px 3px 0 rgba(0,0,0,.3); overflow-wrap: anywhere; line-height: 1.15; }
   .step-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
-  .step-btn.mul1000 { background: #2f7fe0; } .step-btn.div1000 { background: #7b5ea7; }
-  .step-btn.mul100 { background: #159a8c; } .step-btn.div100 { background: #5b8c5a; }
-  .step-btn.mul60 { background: #e07b2f; } .step-btn.div60 { background: #c1272d; }
-  .attack-zone { flex: 1; min-height: 0; display: none; flex-direction: column; align-items: center;
-    justify-content: center; gap: clamp(6px,1.4dvh,14px); }
-  .player.charged .steps-grid { display: none; }
-  .player.charged .attack-zone { display: flex; }
-  .attack-btn { border: 4px solid #211d2e; background: #ef476f; color: #fff; font-weight: 900;
-    font-size: clamp(26px, 5vw, 52px); padding: clamp(10px,2.6dvh,24px) clamp(26px,6vw,64px);
+  .step-btn.c0 { background: #2f7fe0; } .step-btn.c1 { background: #7b5ea7; }
+  .step-btn.c2 { background: #159a8c; } .step-btn.c3 { background: #5b8c5a; }
+  .step-btn.c4 { background: #e07b2f; } .step-btn.c5 { background: #c1272d; }
+  .step-btn.c6 { background: #d6336c; } .step-btn.c7 { background: #1971c2; }
+  .attack-zone { flex: 1; min-height: 0; display: none; flex-direction: column; align-items: stretch;
+    justify-content: center; gap: clamp(6px,1.3dvh,14px); }
+  .player.attacking .steps-grid { display: none; }
+  .player.attacking .attack-zone { display: flex; }
+  .player.attacking .q-text { min-height: 1.3em; }
+  .player.attacking .picked { display: none; }
+  .player.attacking .feedback { min-height: 1.5em; }
+  .attack-btn { flex: 1; min-height: 0; border: 4px solid #211d2e; background: #ef476f; color: #fff; font-weight: 900;
+    font-size: clamp(23px, min(4.4vw, 6.5dvh), 46px); line-height: 1.15; padding: clamp(6px,1.6dvh,18px) 12px; width: 100%;
     box-shadow: 0 8px 0 #211d2e; text-shadow: 3px 3px 0 rgba(0,0,0,.3);
-    animation: pulse .7s steps(2) infinite; }
+    animation: pulse .7s steps(2) infinite; overflow-wrap: anywhere; }
   .attack-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #211d2e; }
   @keyframes pulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
   .attack-note { font-weight: 900; color: #8a5a12; font-size: clamp(12.5px,1.9vw,18px); text-align: center; }
+  .continue-btn { border: 4px solid #211d2e; background: #ffd23f; color: #5b3a00; font-weight: 900;
+    font-size: clamp(14px,2.3vw,22px); padding: clamp(8px,1.8dvh,16px) 10px; width: 100%;
+    box-shadow: 0 6px 0 #211d2e; overflow-wrap: anywhere; }
+  .continue-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #211d2e; }
 
   .cheat { text-align: center; font-weight: 900; color: #17456e; background: rgba(255,253,244,.94);
     border: 3px solid #2a2438; box-shadow: 4px 4px 0 rgba(24,44,80,.3);
-    padding: 5px 10px; line-height: 1.55; font-size: clamp(11px, 1.8vw, 16px); }
+    padding: 4px 10px; line-height: 1.5; font-size: clamp(11px, 1.8vw, 16px); overflow-wrap: anywhere; }
   .cheat b { color: #c1272d; }
+
+  /* ---- 連續答對小視窗 ---- */
+  .toasts { position: fixed; top: clamp(52px, 9dvh, 92px); left: 50%; transform: translateX(-50%);
+    z-index: 60; display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: 94vw; }
+  .toast { position: relative; pointer-events: auto; cursor: pointer; text-align: center;
+    background: #fff3c4; border: 4px solid #211d2e; box-shadow: 6px 6px 0 rgba(24,44,80,.45);
+    padding: 12px 44px 14px 22px; animation: toastIn .22s steps(3); max-width: 94vw; }
+  @keyframes toastIn { from { transform: translateY(-10px) scale(.95); opacity: .4; } to { transform: none; opacity: 1; } }
+  .toast-team { font-weight: 900; color: #8a5a12; font-size: clamp(13px,2vw,17px); }
+  .toast-main { font-weight: 900; color: #c1272d; font-size: clamp(24px,5vw,42px); line-height: 1.2;
+    text-shadow: 2px 2px 0 #ffd23f; overflow-wrap: anywhere; }
+  .toast-close { position: absolute; top: 4px; right: 6px; border: 0; background: transparent;
+    font-weight: 900; font-size: 20px; line-height: 1; color: #5b4320; padding: 4px 6px; }
 
   /* ---- victory ---- */
   .victory { position: fixed; inset: 0; z-index: 20; display: none; place-items: center;
@@ -173,9 +209,9 @@
     box-shadow: inset 0 0 0 3px #fff6dd, 8px 8px 0 rgba(0,0,0,.4);
     padding: clamp(18px,4dvh,34px) clamp(20px,5vw,48px); text-align: center; max-width: min(560px, 94vw); }
   .victory .trophy { font-size: clamp(40px, 8dvh, 64px); line-height: 1.1; }
-  .victory h2 { margin: 4px 0 6px; font-size: clamp(28px,6vw,46px); color: #c1272d; text-shadow: 3px 3px 0 #ffd23f; }
+  .victory h2 { margin: 4px 0 6px; font-size: clamp(28px,6vw,46px); color: #c1272d; text-shadow: 3px 3px 0 #ffd23f; overflow-wrap: anywhere; }
   .victory p { margin: 0 0 16px; font-weight: 900; line-height: 1.7; color: #5b4320;
-    font-size: clamp(15px,2.4vw,20px); }
+    font-size: clamp(15px,2.4vw,20px); overflow-wrap: anywhere; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     border: 3px solid #211d2e; background: #3fbf4f; color: #fff; font-weight: 900;
     padding: 13px 30px; font-size: clamp(18px,3vw,25px); box-shadow: 0 6px 0 #211d2e; }
@@ -184,40 +220,86 @@
     animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110dvh) rotate(540deg); opacity: .85; } }
 
+  /* ---- 老師設定頁 ---- */
+  .settings { position: fixed; inset: 0; z-index: 40; display: none; place-items: center;
+    background: rgba(24,20,48,.6); padding: clamp(6px,2dvh,18px); }
+  .settings.show { display: grid; }
+  .settings-box { background: #fff8e6; border: 4px solid #2a2438; width: min(880px, 97vw);
+    max-height: 96dvh; overflow-y: auto; box-shadow: 8px 8px 0 rgba(0,0,0,.4);
+    padding: clamp(14px,3dvh,26px) clamp(14px,3.5vw,32px); }
+  .settings-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .settings-head h2 { margin: 0; flex: 1; font-size: clamp(22px,4vw,32px); color: #17456e; }
+  .settings section { border-top: 3px dashed #d9a94f; padding: 14px 0 4px; margin-top: 12px; }
+  .settings h3 { margin: 0 0 8px; font-size: clamp(17px,2.6vw,21px); color: #8a5a12; }
+  .settings p.hint { margin: 0 0 10px; line-height: 1.65; font-weight: 700; color: #5b4320; font-size: 14.5px; }
+  .settings code { background: #fbe3ae; border: 2px solid #d9a94f; padding: 0 5px; font-weight: 900; }
+  .settings pre { background: #2a2438; color: #ffe9a8; padding: 10px 12px; overflow-x: auto;
+    font-size: 13.5px; line-height: 1.7; margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .settings label.field { display: block; font-weight: 900; margin: 0 0 6px; color: #17456e; }
+  .settings input[type="text"], .settings textarea {
+    width: 100%; border: 3px solid #2a2438; background: #fffdf4; padding: 9px 11px; font-weight: 700; }
+  .settings textarea { min-height: 150px; line-height: 1.65; resize: vertical; }
+  .settings input:focus, .settings textarea:focus { outline: 3px solid #ffd23f; outline-offset: 1px; }
+  .set-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; align-items: center; }
+  .set-btn { border: 3px solid #211d2e; background: #fff; color: #17456e; font-weight: 900;
+    padding: 9px 16px; font-size: 15px; box-shadow: 0 4px 0 #211d2e; }
+  .set-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #211d2e; }
+  .set-btn.primary { background: #3fbf4f; color: #fff; font-size: 17px; padding: 12px 22px; }
+  .set-btn.gold { background: #ffd23f; color: #5b3a00; }
+  .set-btn.danger { background: #ffe3e3; color: #c1272d; }
+  .option-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .option-row { display: flex; gap: 5px; min-width: 0; }
+  .option-row input { flex: 1; min-width: 0; text-align: center; font-weight: 900; font-size: 17px; }
+  .option-row button { flex: none; border: 3px solid #211d2e; background: #ffe3e3; color: #c1272d;
+    font-weight: 900; padding: 0 10px; }
+  .settings-msg { display: none; font-weight: 900; line-height: 1.65; padding: 10px 12px; margin-top: 12px;
+    border: 3px solid #211d2e; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .settings-msg.error { display: block; background: #ffe3e3; color: #8a1c1c; }
+  .settings-msg.ok { display: block; background: #dcf5dc; color: #1e7d32; }
+  .settings-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; border-top: 3px dashed #d9a94f; padding-top: 14px; }
+  .settings input[type="file"] { font-weight: 700; max-width: 100%; }
+
   .designer-foot { display: none; }
   @media (max-width: 640px) {
-    .app { grid-template-rows: auto minmax(92px, 21dvh) minmax(0, 1fr) auto; }
-    .hud { gap: 5px; }
-    .hud h1 { font-size: 16px; }
+    .app { grid-template-rows: auto minmax(0, 22dvh) minmax(0, 1fr) auto; }
+    .hud { gap: 4px; }
+    .hud h1 { font-size: 15.5px; }
     .hud .designer { display: none; }
-    .hud button { padding: 4px 7px; border-width: 2px; font-size: 12px; min-height: 34px; }
-    .bgm-full { display: none; }
+    .hud button { padding: 4px 6px; border-width: 2px; font-size: 11.5px; min-height: 33px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
+    .bgm-full, .restart-full { display: none; }
     .designer-foot { display: inline; }
-    .score-chip { display: none; }
-    .arena-top { width: 86%; }
+    .arena-top { width: 94%; top: 33px; }
+    .monster-name { font-size: 14px; }
     .level-chip { display: none; }
     .dmg-chip { bottom: auto; top: 6px; font-size: 10.5px; padding: 2px 6px; border-width: 2px; }
-    .player { border-width: 3px; padding: 6px 7px; gap: 4px; }
-    .side-badge { padding: 2px 7px; border-width: 2px; }
-    .team-name { border-width: 2px; padding: 3px 6px; }
-    .q-text { font-size: 15.5px; min-height: 2.6em; }
-    .picked { gap: 3px; min-height: 32px; flex-wrap: nowrap; }
-    .picked .slot { min-width: 42px; padding: 3px 4px; border-width: 2px; font-size: 14px; }
-    .picked .arrow { font-size: 12px; }
-    .feedback { font-size: 12px; min-height: 2.8em; }
-    .step-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; font-size: 15px; }
+    .player { border-width: 3px; padding: 6px 6px; gap: 3px; }
+    .side-badge { padding: 2px 6px; border-width: 2px; font-size: 12.5px; }
+    .team-name { border-width: 2px; padding: 3px 5px; font-size: 13.5px; }
+    .energy-row { font-size: 11.5px; gap: 5px; }
+    .energy-bar { border-width: 2px; }
+    .chip { border-width: 2px; font-size: 10.5px; padding: 1px 5px; }
+    .q-meta { font-size: 10.5px; }
+    .q-text { font-size: 14.5px; min-height: 2.55em; }
+    .picked { gap: 3px; min-height: 30px; flex-wrap: nowrap; }
+    .picked .slot { min-width: 40px; padding: 3px 4px; border-width: 2px; font-size: 13px; }
+    .picked .arrow { font-size: 11px; }
+    .feedback { font-size: 11.5px; min-height: 2.7em; }
+    .step-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; font-size: 14.5px; text-shadow: 1.5px 1.5px 0 rgba(0,0,0,.3); }
     .steps-grid { gap: 5px; }
-    .cheat { font-size: 11px; padding: 4px 6px; }
+    .attack-btn { font-size: 21px; border-width: 3px; }
+    .continue-btn { font-size: 13px; border-width: 3px; }
+    .cheat { font-size: 10.5px; padding: 3px 5px; border-width: 2px; }
   }
-  @media (max-height: 520px) {
-    .app { grid-template-rows: auto minmax(78px, 23dvh) minmax(0, 1fr) auto; }
-    .feedback { min-height: 1.5em; }
+  @media (max-height: 540px) {
+    .app { grid-template-rows: auto minmax(0, 23dvh) minmax(0, 1fr) auto; }
+    .feedback { min-height: 1.45em; }
     .q-text { min-height: 1.35em; }
-    .picked { min-height: 28px; }
-    .hud button { min-height: 32px; }
+    .picked { min-height: 26px; }
+    .hud button { min-height: 31px; }
+    .chips .score-chip { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bob, .bob.flip, .cloud, .attack-btn { animation: none; }
+    .bob, .bob.flip, .cloud, .attack-btn, .toast { animation: none; }
     .hp-fill, .energy-fill { transition: none; }
   }
 </style>
@@ -227,12 +309,13 @@
 
 <div class="app">
   <header class="hud">
-    <h1>單位換算打怪遊戲</h1>
+    <h1 id="gameTitle">單位換算打怪遊戲</h1>
     <span class="designer">瑞穗國小張老師設計</span>
     <div class="spacer"></div>
     <button type="button" id="bgmBtn" aria-pressed="false">♪ <span class="bgm-full">背景音樂：</span><span id="bgmState">播放</span></button>
     <button type="button" id="soundBtn" aria-pressed="true">音效：開</button>
-    <button type="button" id="restartBtn">重新開始</button>
+    <button type="button" id="restartBtn"><span class="restart-full">重新</span>開始</button>
+    <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
 
@@ -261,56 +344,132 @@
     <section class="panel player left" id="player-left" aria-label="左邊玩家">
       <div class="player-head">
         <span class="side-badge">左邊</span>
-        <input class="team-name" id="name-left" value="左隊" maxlength="8" aria-label="左邊隊名" autocomplete="off" />
-        <span class="score-chip" id="score-left">答對 0 題</span>
+        <input class="team-name" id="name-left" value="左隊" maxlength="12" placeholder="輸入隊名" aria-label="左邊隊名" autocomplete="off" />
       </div>
-      <div class="energy-row"><span>能量</span>
-        <div class="energy-bar"><div class="energy-fill" id="energy-left"></div></div>
-        <span class="energy-num" id="energyNum-left">0 / 10</span>
+      <div class="status-row">
+        <div class="energy-row"><span class="energy-label">答對累積</span>
+          <div class="energy-bar"><div class="energy-fill" id="energy-left"></div></div>
+          <span class="energy-num" id="energyNum-left">0 / 3</span>
+        </div>
+        <div class="chips">
+          <span class="chip streak" id="streak-left">連續答對 0 題</span>
+          <span class="chip atk" id="attacks-left">可攻擊 0 次</span>
+          <span class="chip score-chip" id="score-left">總答對 0 題</span>
+        </div>
       </div>
       <div class="q-meta" id="qMeta-left">練功題目</div>
       <div class="q-text" id="qText-left"></div>
       <div class="picked" id="picked-left"></div>
       <div class="feedback" id="feedback-left" aria-live="polite"></div>
+      <div class="attack-bar"><span id="attackBarText-left"></span>
+        <button type="button" id="attackNow-left">先攻擊</button></div>
       <div class="steps-grid" id="steps-left"></div>
       <div class="attack-zone">
-        <button type="button" class="attack-btn" id="attack-left">攻擊！</button>
-        <div class="attack-note">能量集滿！給怪獸重重一擊</div>
+        <button type="button" class="attack-btn" id="attack-left">攻擊！（剩餘 0 次）</button>
+        <div class="attack-note" id="attackNote-left">給怪獸重重一擊！</div>
+        <button type="button" class="continue-btn" id="continue-left">繼續答題，挑戰連續6題（攻擊力*3）</button>
       </div>
     </section>
 
     <section class="panel player right" id="player-right" aria-label="右邊玩家">
       <div class="player-head">
         <span class="side-badge">右邊</span>
-        <input class="team-name" id="name-right" value="右隊" maxlength="8" aria-label="右邊隊名" autocomplete="off" />
-        <span class="score-chip" id="score-right">答對 0 題</span>
+        <input class="team-name" id="name-right" value="右隊" maxlength="12" placeholder="輸入隊名" aria-label="右邊隊名" autocomplete="off" />
       </div>
-      <div class="energy-row"><span>能量</span>
-        <div class="energy-bar"><div class="energy-fill" id="energy-right"></div></div>
-        <span class="energy-num" id="energyNum-right">0 / 10</span>
+      <div class="status-row">
+        <div class="energy-row"><span class="energy-label">答對累積</span>
+          <div class="energy-bar"><div class="energy-fill" id="energy-right"></div></div>
+          <span class="energy-num" id="energyNum-right">0 / 3</span>
+        </div>
+        <div class="chips">
+          <span class="chip streak" id="streak-right">連續答對 0 題</span>
+          <span class="chip atk" id="attacks-right">可攻擊 0 次</span>
+          <span class="chip score-chip" id="score-right">總答對 0 題</span>
+        </div>
       </div>
       <div class="q-meta" id="qMeta-right">練功題目</div>
       <div class="q-text" id="qText-right"></div>
       <div class="picked" id="picked-right"></div>
       <div class="feedback" id="feedback-right" aria-live="polite"></div>
+      <div class="attack-bar"><span id="attackBarText-right"></span>
+        <button type="button" id="attackNow-right">先攻擊</button></div>
       <div class="steps-grid" id="steps-right"></div>
       <div class="attack-zone">
-        <button type="button" class="attack-btn" id="attack-right">攻擊！</button>
-        <div class="attack-note">能量集滿！給怪獸重重一擊</div>
+        <button type="button" class="attack-btn" id="attack-right">攻擊！（剩餘 0 次）</button>
+        <div class="attack-note" id="attackNote-right">給怪獸重重一擊！</div>
+        <button type="button" class="continue-btn" id="continue-right">繼續答題，挑戰連續6題（攻擊力*3）</button>
       </div>
     </section>
   </main>
 
-  <footer class="cheat">小抄：公里→公尺 <b>×1000</b>　公尺→公里 <b>÷1000</b>　公尺→公分 <b>×100</b>　公分→公尺 <b>÷100</b>　時速→分速 <b>÷60</b>　分速→秒速 <b>÷60</b><span class="designer-foot">　瑞穗國小張老師設計</span></footer>
+  <footer class="cheat" id="cheatBar">小抄：公里→公尺 <b>×1000</b>　公尺→公里 <b>÷1000</b>　公尺→公分 <b>×100</b>　公分→公尺 <b>÷100</b>　時速→分速 <b>÷60</b>　分速→秒速 <b>÷60</b><span class="designer-foot">　瑞穗國小張老師設計</span></footer>
 </div>
+
+<!-- 連續答對小視窗 -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <!-- 勝利畫面 -->
 <div class="victory" id="victory" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
   <div class="box">
     <div class="trophy" aria-hidden="true">🏆</div>
-    <h2 id="victoryTitle">左邊獲勝！</h2>
-    <p id="victoryText">左邊給了怪獸最後一擊！</p>
+    <h2 id="victoryTitle">左隊獲勝！</h2>
+    <p id="victoryText">左隊給了怪獸最後一擊！</p>
     <button type="button" class="btn" id="rematchBtn">再來一場</button>
+  </div>
+</div>
+
+<!-- 老師設定頁 -->
+<div class="settings" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="settings-box">
+    <div class="settings-head">
+      <h2 id="settingsTitle">⚙ 老師設定</h2>
+      <button type="button" class="set-btn" id="closeSettingsBtn">關閉 ✕</button>
+    </div>
+    <p class="hint">在這裡更改標題、匯入題目、調整選項，就能做出一套新的遊戲。套用後立即用新設定開始新遊戲，並存在這台裝置的瀏覽器，下次開啟自動套用。</p>
+
+    <section>
+      <h3>1. 遊戲標題與小抄</h3>
+      <label class="field" for="setTitle">遊戲標題</label>
+      <input type="text" id="setTitle" maxlength="40" autocomplete="off" />
+      <label class="field" for="setCheat" style="margin-top:10px;">底部小抄文字（留空就不顯示）</label>
+      <input type="text" id="setCheat" maxlength="220" autocomplete="off" />
+    </section>
+
+    <section>
+      <h3>2. 匯入題目</h3>
+      <p class="hint">每行一題，格式：<code>題目 | 正確步驟</code>，步驟用逗號分隔；提示可省略，寫在第二個 <code>|</code> 後面。正確步驟必須是下面「選項」裡有的按鈕。</p>
+      <pre>3.9 公里/時 = (□) 公分/時？ | ×1000,×100 | 長度換小單位要乘
+36 公里/時 = (□) 公尺/秒？ | ×1000,÷60,÷60</pre>
+      <label class="field" for="setQuestions">題目（每行一題）</label>
+      <textarea id="setQuestions" spellcheck="false"></textarea>
+      <div class="set-row">
+        <label class="field" for="fileInput" style="margin:0;">上傳文字檔匯入：</label>
+        <input type="file" id="fileInput" accept=".txt,text/plain" />
+      </div>
+      <div class="set-row">
+        <button type="button" class="set-btn primary" id="importBtn">匯入題目並開始新遊戲</button>
+        <button type="button" class="set-btn" id="exportQuestionsBtn">匯出目前題目（下載 .txt）</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>3. 調整選項按鈕</h3>
+      <p class="hint">答題區的選項按鈕，可增刪或改文字（2～12 個，不可重複）。題目的正確步驟要和這裡的選項文字完全相同。</p>
+      <div class="option-list" id="optionList"></div>
+      <div class="set-row">
+        <button type="button" class="set-btn" id="addOptionBtn">＋ 新增選項</button>
+      </div>
+    </section>
+
+    <div class="settings-msg" id="settingsMsg" role="alert"></div>
+
+    <div class="settings-foot">
+      <button type="button" class="set-btn primary" id="applySettingsBtn">套用設定並開始新遊戲</button>
+      <button type="button" class="set-btn gold" id="downloadGameBtn">下載新遊戲網頁（.html）</button>
+      <button type="button" class="set-btn danger" id="restoreBtn">還原預設（標題／16題／選項）</button>
+      <button type="button" class="set-btn" id="cancelSettingsBtn">取消</button>
+    </div>
+    <p class="hint" style="margin-top:10px;">「下載新遊戲網頁」會把目前的標題、題目與選項打包成一個可獨立開啟的 HTML 檔，老師可另存分享，就是一套新的遊戲網頁。</p>
   </div>
 </div>
 
@@ -318,32 +477,81 @@
 (function () {
   'use strict';
 
-  /* ================= 題庫（16 題，依老師提供的題目） =================
+  /* ================= 預設設定（老師可在右上角「設定」更改） =================
      steps：正確的換算步驟（順序可互換，程式以「集合」判定） */
-  var QUESTIONS = [
-    { q: '3.9 公里/時 = (□) 公分/時？',        steps: ['×1000', '×100'],          hint: '長度：公里→公尺 ×1000，再公尺→公分 ×100；時間都是「時」，不用變。' },
-    { q: '150 公里/時 = (□) 公里/分？',        steps: ['÷60'],                    hint: '長度都是公里不用變；時間：每時→每分，要 ÷60。' },
-    { q: '時速 21.6 公里 = 分速 (□) 公尺？',   steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' },
-    { q: '36 公里/時 = (□) 公尺/秒？',         steps: ['×1000', '÷60', '÷60'],    hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60，再每分→每秒 ÷60。' },
-    { q: '1.03 公尺/秒 = (□) 公分/秒？',       steps: ['×100'],                   hint: '長度：公尺→公分 ×100；時間都是「秒」，不用變。' },
-    { q: '126 公里/分 = (□) 公里/秒？',        steps: ['÷60'],                    hint: '長度都是公里不用變；時間：每分→每秒，要 ÷60。' },
-    { q: '6.48 公里/時 = (□) 公尺/分？',       steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' },
-    { q: '12 公尺/分 = (□) 公分/秒？',         steps: ['×100', '÷60'],            hint: '長度：公尺→公分 ×100；時間：每分→每秒 ÷60。' },
-    { q: '5.22 公里/分 = (□) 公尺/分？',       steps: ['×1000'],                  hint: '長度：公里→公尺 ×1000；時間都是「分」，不用變。' },
-    { q: '36 公尺/分 = (□) 公尺/秒？',         steps: ['÷60'],                    hint: '長度都是公尺不用變；時間：每分→每秒，要 ÷60。' },
-    { q: '時速 54 公里 = 分速 (□) 公尺？',     steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' },
-    { q: '時速 162 公里 = 秒速 (□) 公尺？',    steps: ['×1000', '÷60', '÷60'],    hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60，再每分→每秒 ÷60。' },
-    { q: '1.3 公里/時 = (□) 公尺/時？',        steps: ['×1000'],                  hint: '長度：公里→公尺 ×1000；時間都是「時」，不用變。' },
-    { q: '240 公里/時 = (□) 公里/分？',        steps: ['÷60'],                    hint: '長度都是公里不用變；時間：每時→每分，要 ÷60。' },
-    { q: '2.4 公尺/分 = 秒速 (□) 公分？',      steps: ['×100', '÷60'],            hint: '長度：公尺→公分 ×100；時間：每分→每秒 ÷60。' },
-    { q: '時速 23.4 公里 = 分速 (□) 公尺？',   steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' }
-  ];
-  var ENERGY_GOAL = 10;
-  var STEP_DEFS = [
-    { step: '×1000', cls: 'mul1000' }, { step: '÷1000', cls: 'div1000' },
-    { step: '×100', cls: 'mul100' },   { step: '÷100', cls: 'div100' },
-    { step: '×60', cls: 'mul60' },     { step: '÷60', cls: 'div60' }
-  ];
+  var DEFAULT_CONFIG = {
+    title: '單位換算打怪遊戲',
+    cheat: '小抄：公里→公尺 ×1000　公尺→公里 ÷1000　公尺→公分 ×100　公分→公尺 ÷100　時速→分速 ÷60　分速→秒速 ÷60',
+    options: ['×1000', '÷1000', '×100', '÷100', '×60', '÷60'],
+    questions: [
+      { q: '3.9 公里/時 = (□) 公分/時？',        steps: ['×1000', '×100'],          hint: '長度：公里→公尺 ×1000，再公尺→公分 ×100；時間都是「時」，不用變。' },
+      { q: '150 公里/時 = (□) 公里/分？',        steps: ['÷60'],                    hint: '長度都是公里不用變；時間：每時→每分，要 ÷60。' },
+      { q: '時速 21.6 公里 = 分速 (□) 公尺？',   steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' },
+      { q: '36 公里/時 = (□) 公尺/秒？',         steps: ['×1000', '÷60', '÷60'],    hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60，再每分→每秒 ÷60。' },
+      { q: '1.03 公尺/秒 = (□) 公分/秒？',       steps: ['×100'],                   hint: '長度：公尺→公分 ×100；時間都是「秒」，不用變。' },
+      { q: '126 公里/分 = (□) 公里/秒？',        steps: ['÷60'],                    hint: '長度都是公里不用變；時間：每分→每秒，要 ÷60。' },
+      { q: '6.48 公里/時 = (□) 公尺/分？',       steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' },
+      { q: '12 公尺/分 = (□) 公分/秒？',         steps: ['×100', '÷60'],            hint: '長度：公尺→公分 ×100；時間：每分→每秒 ÷60。' },
+      { q: '5.22 公里/分 = (□) 公尺/分？',       steps: ['×1000'],                  hint: '長度：公里→公尺 ×1000；時間都是「分」，不用變。' },
+      { q: '36 公尺/分 = (□) 公尺/秒？',         steps: ['÷60'],                    hint: '長度都是公尺不用變；時間：每分→每秒，要 ÷60。' },
+      { q: '時速 54 公里 = 分速 (□) 公尺？',     steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' },
+      { q: '時速 162 公里 = 秒速 (□) 公尺？',    steps: ['×1000', '÷60', '÷60'],    hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60，再每分→每秒 ÷60。' },
+      { q: '1.3 公里/時 = (□) 公尺/時？',        steps: ['×1000'],                  hint: '長度：公里→公尺 ×1000；時間都是「時」，不用變。' },
+      { q: '240 公里/時 = (□) 公里/分？',        steps: ['÷60'],                    hint: '長度都是公里不用變；時間：每時→每分，要 ÷60。' },
+      { q: '2.4 公尺/分 = 秒速 (□) 公分？',      steps: ['×100', '÷60'],            hint: '長度：公尺→公分 ×100；時間：每分→每秒 ÷60。' },
+      { q: '時速 23.4 公里 = 分速 (□) 公尺？',   steps: ['×1000', '÷60'],           hint: '長度：公里→公尺 ×1000；時間：每時→每分 ÷60。' }
+    ]
+  };
+  /* 下載的新遊戲網頁會把設定打包在這裡 */
+  var EMBEDDED_CONFIG = /*__EMBEDDED__*/null;
+  var STORAGE_KEY = 'unitMonsterGameSettings.v1';
+
+  function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
+  function validConfig(c) {
+    if (!c || typeof c.title !== 'string' || !c.title.trim()) return false;
+    if (!Array.isArray(c.options) || c.options.length < 2 || c.options.length > 12) return false;
+    var seen = {};
+    for (var i = 0; i < c.options.length; i++) {
+      if (typeof c.options[i] !== 'string' || !c.options[i].trim() || seen[c.options[i]]) return false;
+      seen[c.options[i]] = true;
+    }
+    if (!Array.isArray(c.questions) || c.questions.length < 1) return false;
+    for (var j = 0; j < c.questions.length; j++) {
+      var q = c.questions[j];
+      if (!q || typeof q.q !== 'string' || !q.q.trim()) return false;
+      if (!Array.isArray(q.steps) || q.steps.length < 1 || q.steps.length > 6) return false;
+      for (var k = 0; k < q.steps.length; k++) if (!seen[q.steps[k]]) return false;
+    }
+    return true;
+  }
+  function normalizeConfig(c) {
+    c = deepCopy(c);
+    c.title = c.title.trim();
+    c.cheat = typeof c.cheat === 'string' ? c.cheat : '';
+    c.questions.forEach(function (q) { if (typeof q.hint !== 'string') q.hint = ''; });
+    return c;
+  }
+  function loadConfig() {
+    var stored = null;
+    try { stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)); } catch (e) { stored = null; }
+    if (EMBEDDED_CONFIG && EMBEDDED_CONFIG.config) {
+      if (stored && stored.basedOn === EMBEDDED_CONFIG.id && validConfig(stored.config)) {
+        return normalizeConfig(stored.config);
+      }
+      if (validConfig(EMBEDDED_CONFIG.config)) return normalizeConfig(EMBEDDED_CONFIG.config);
+    }
+    if (stored && validConfig(stored.config)) return normalizeConfig(stored.config);
+    return normalizeConfig(DEFAULT_CONFIG);
+  }
+  var config = loadConfig();
+  function saveConfig() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        basedOn: EMBEDDED_CONFIG ? EMBEDDED_CONFIG.id : 'default',
+        config: config
+      }));
+    } catch (e) { /* 存不了也不影響遊戲 */ }
+  }
 
   /* ================= 原創像素圖 ================= */
   var HERO = [
@@ -474,17 +682,57 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function downloadText(filename, text, type) {
+    var blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
 
-  /* ================= 遊戲狀態 ================= */
-  var level = 1, maxHp = 300, hp = 300, gameOver = false;
-  var players = {
-    left:  { side: 'left',  label: '左邊', energy: 0, correct: 0, totalDmg: 0, deck: [], qIndex: -1, picked: [], locked: false, charged: false },
-    right: { side: 'right', label: '右邊', energy: 0, correct: 0, totalDmg: 0, deck: [], qIndex: -1, picked: [], locked: false, charged: false }
-  };
+  /* 連續答對小視窗（不阻擋遊戲，可點關閉或自動消失） */
+  function showToast(teamText, mainText) {
+    var box = document.createElement('div');
+    box.className = 'toast';
+    box.setAttribute('role', 'status');
+    var close = document.createElement('button');
+    close.type = 'button'; close.className = 'toast-close'; close.textContent = '✕';
+    close.setAttribute('aria-label', '關閉提示');
+    var team = document.createElement('div');
+    team.className = 'toast-team'; team.textContent = teamText;
+    var main = document.createElement('div');
+    main.className = 'toast-main'; main.textContent = mainText;
+    box.appendChild(close); box.appendChild(team); box.appendChild(main);
+    box.addEventListener('click', function () { box.remove(); });
+    $('toasts').appendChild(box);
+    setTimeout(function () { if (box.parentNode) box.remove(); }, 2600);
+  }
+
+  /* ================= 遊戲狀態 =================
+     每邊獨立計算：
+     cycle  = 本回合答對累積（達3題獲得攻擊機會）
+     streak = 連續答對數（答錯歸零）
+     attacks= 可用攻擊次數（點一次攻擊消耗1次，用完重新累積）
+     phase  = answer 答題中 / attack 可攻擊 / continue 挑戰連續6題
+     規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
+           在攻擊頁按「繼續答題」挑戰連續6題，達成攻擊3次並跳小視窗；
+           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。 */
+  var level = 1, maxHp = 300, hp = 300, gameOver = false, gameToken = 0;
+  function newPlayer(side, label) {
+    return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
+             correct: 0, totalDmg: 0, deck: [], qIndex: -1, picked: [],
+             locked: false, mistake: false, tier3: false };
+  }
+  var players = { left: newPlayer('left', '左邊'), right: newPlayer('right', '右邊') };
   function other(p) { return p.side === 'left' ? players.right : players.left; }
   function teamName(p) {
     var v = $('name-' + p.side).value.trim();
     return v || (p.side === 'left' ? '左隊' : '右隊');
+  }
+  function resetRound(p) {
+    p.phase = 'answer'; p.cycle = 0; p.streak = 0; p.attacks = 0;
+    p.picked = []; p.locked = false; p.mistake = false; p.tier3 = false;
   }
 
   function paintHp() {
@@ -495,12 +743,27 @@
     $('hpNum').textContent = Math.max(0, hp) + ' / ' + maxHp;
   }
   function paintPlayer(p) {
-    $('energy-' + p.side).style.width = (p.energy / ENERGY_GOAL * 100) + '%';
-    $('energyNum-' + p.side).textContent = p.energy + ' / ' + ENERGY_GOAL;
-    $('score-' + p.side).textContent = '答對 ' + p.correct + ' 題';
+    var goal = p.phase === 'continue' ? 6 : 3;
+    var shown = Math.min(p.cycle, goal);
+    $('energy-' + p.side).style.width = (shown / goal * 100) + '%';
+    $('energyNum-' + p.side).textContent = shown + ' / ' + goal;
+    $('streak-' + p.side).textContent = '連續答對 ' + p.streak + ' 題';
+    $('attacks-' + p.side).textContent = '可攻擊 ' + p.attacks + ' 次';
+    $('score-' + p.side).textContent = '總答對 ' + p.correct + ' 題';
     $('dmg' + (p.side === 'left' ? 'Left' : 'Right')).textContent =
       p.label + '總傷害 ' + p.totalDmg;
-    $('player-' + p.side).classList.toggle('charged', p.charged);
+    var panel = $('player-' + p.side);
+    panel.classList.toggle('attacking', p.phase === 'attack');
+    panel.classList.toggle('continuing', p.phase === 'continue');
+    $('attack-' + p.side).textContent = '攻擊！（剩餘 ' + p.attacks + ' 次）';
+    $('attackBarText-' + p.side).textContent =
+      '已可攻擊 ' + p.attacks + ' 次，連續答對6題可變3次！';
+    var canContinue = p.phase === 'attack' && !p.tier3 &&
+      p.streak >= 3 && p.streak < 6 && p.cycle >= 3 && p.cycle < 6;
+    $('continue-' + p.side).style.display = canContinue ? '' : 'none';
+    $('attackNote-' + p.side).textContent = canContinue
+      ? '現在攻擊，或繼續答題挑戰連續6題，攻擊力*3！'
+      : '給怪獸重重一擊！攻擊次數用完後重新累積答對3題。';
   }
   function setFeedback(p, text, kind) {
     var el = $('feedback-' + p.side);
@@ -510,28 +773,35 @@
 
   /* 抽下一題：兩邊獨立洗牌，且不與對方目前的題目相同 */
   function drawQuestion(p) {
+    var questions = config.questions;
     if (!p.deck.length) {
-      p.deck = shuffle(QUESTIONS.map(function (_, i) { return i; }));
-      if (p.deck[0] === p.qIndex) p.deck.push(p.deck.shift()); // 避免連續同一題
+      p.deck = shuffle(questions.map(function (_, i) { return i; }));
+      if (p.deck.length > 1 && p.deck[0] === p.qIndex) p.deck.push(p.deck.shift());
     }
     var foe = other(p);
-    if (p.deck[0] === foe.qIndex && p.deck.length > 1) {
-      var t = p.deck[0]; p.deck[0] = p.deck[1]; p.deck[1] = t;
+    if (p.deck.length > 1 && p.deck[0] === foe.qIndex) {
+      for (var i = 1; i < p.deck.length; i++) {
+        if (p.deck[i] !== foe.qIndex) {
+          var t = p.deck[0]; p.deck[0] = p.deck[i]; p.deck[i] = t; break;
+        }
+      }
     }
     p.qIndex = p.deck.shift();
     p.picked = [];
+    p.mistake = false;
     p.locked = false;
     renderQuestion(p);
   }
   function renderQuestion(p) {
-    var q = QUESTIONS[p.qIndex];
-    $('qMeta-' + p.side).textContent = '練功題目・需要 ' + q.steps.length + ' 個步驟';
+    var q = config.questions[p.qIndex];
+    $('qMeta-' + p.side).textContent =
+      (p.phase === 'continue' ? '連續挑戰題目' : '練功題目') + '・需要 ' + q.steps.length + ' 個步驟';
     $('qText-' + p.side).innerHTML = esc(q.q).replace('(□)', '<span class="blank">(□)</span>');
     renderPicked(p);
-    setFeedback(p, '依序點選需要的換算步驟，不用算出數字喔！', '');
+    setFeedback(p, '點選需要的換算步驟，不用算出數字喔！', '');
   }
   function renderPicked(p) {
-    var q = QUESTIONS[p.qIndex];
+    var q = config.questions[p.qIndex];
     var html = '';
     for (var i = 0; i < q.steps.length; i++) {
       if (i > 0) html += '<span class="arrow">→</span>';
@@ -540,20 +810,46 @@
     }
     $('picked-' + p.side).innerHTML = html;
   }
+  function showAttackPrompt(p) {
+    $('qMeta-' + p.side).textContent = '可以攻擊了！';
+    $('qText-' + p.side).textContent = '攻擊怪獸！';
+    $('picked-' + p.side).innerHTML = '';
+  }
+  function nextQuestionSoon(p, feedbackText) {
+    var token = gameToken;
+    setFeedback(p, feedbackText, 'good');
+    paintPlayer(p);
+    setTimeout(function () {
+      if (gameOver || token !== gameToken) return;
+      if (p.phase === 'answer' || p.phase === 'continue') drawQuestion(p);
+    }, 650);
+  }
 
   function onStep(p, step) {
-    if (gameOver || p.locked || p.charged) return;
-    var q = QUESTIONS[p.qIndex];
+    if (gameOver || p.locked || p.phase === 'attack') return;
+    var q = config.questions[p.qIndex];
     var remaining = q.steps.slice();
     p.picked.forEach(function (s) {
       var i = remaining.indexOf(s);
       if (i >= 0) remaining.splice(i, 1);
     });
     if (remaining.indexOf(step) === -1) {
+      /* 答錯：連續紀錄歸零 */
       sfx.wrong();
-      setFeedback(p, '再想想看！' + q.hint, 'bad');
+      p.mistake = true;
+      p.streak = 0;
       var panel = $('player-' + p.side);
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
+      if (p.phase === 'continue') {
+        p.phase = 'attack';
+        p.locked = false;
+        showAttackPrompt(p);
+        setFeedback(p, '答錯了，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
+        paintPlayer(p);
+      } else {
+        setFeedback(p, '再想想看！' + (q.hint || '選出正確的換算步驟！'), 'bad');
+        paintPlayer(p);
+      }
       return;
     }
     p.picked.push(step);
@@ -566,20 +862,44 @@
     /* 答對一題 */
     p.locked = true;
     p.correct += 1;
-    p.energy = Math.min(ENERGY_GOAL, p.energy + 1);
-    if (p.energy >= ENERGY_GOAL) {
-      p.charged = true;
+    p.cycle += 1;
+    if (!p.mistake) p.streak += 1; else p.streak = 0;
+
+    if (p.phase === 'continue') {
+      if (p.streak >= 6) {
+        p.tier3 = true;
+        p.attacks += 1; /* 原本2次（或已用掉一些）再加1次，總共可攻擊3次 */
+        p.phase = 'attack';
+        p.locked = false;
+        sfx.charge();
+        showToast(teamName(p) + '（' + p.label + '）', '連續答對+攻擊力*3');
+        showAttackPrompt(p);
+        setFeedback(p, '連續答對6題！可攻擊 ' + p.attacks + ' 次，快按「攻擊！」', 'good');
+        paintPlayer(p);
+      } else {
+        sfx.correct();
+        nextQuestionSoon(p, '答對了！連續答對 ' + p.streak + ' 題，再答對 ' + (6 - p.streak) + ' 題攻擊力*3！');
+      }
+      return;
+    }
+
+    if (p.cycle >= 3) {
+      p.phase = 'attack';
+      p.locked = false;
       sfx.charge();
-      $('qMeta-' + p.side).textContent = '能量集滿！';
-      $('qText-' + p.side).textContent = '可以攻擊怪獸了！';
-      $('picked-' + p.side).innerHTML = '';
-      setFeedback(p, '答對 10 題，能量集滿！快按「攻擊！」', 'good');
+      showAttackPrompt(p);
+      if (p.streak >= 3) {
+        p.attacks = 2;
+        showToast(teamName(p) + '（' + p.label + '）', '連續答對+攻擊力*2');
+        setFeedback(p, '連續答對3題！可攻擊2次，或繼續答題挑戰連續6題！', 'good');
+      } else {
+        p.attacks = 1;
+        setFeedback(p, '答對3題！可攻擊1次，快按「攻擊！」', 'good');
+      }
       paintPlayer(p);
     } else {
       sfx.correct();
-      setFeedback(p, '答對了！能量 +1（' + p.energy + ' / ' + ENERGY_GOAL + '）', 'good');
-      paintPlayer(p);
-      setTimeout(function () { if (!gameOver) drawQuestion(p); }, 650);
+      nextQuestionSoon(p, '答對了！答對累積 ' + p.cycle + ' / 3，連續答對 ' + p.streak + ' 題。');
     }
   }
 
@@ -605,10 +925,9 @@
   }
 
   function onAttack(p) {
-    if (gameOver || !p.charged) return;
-    p.charged = false;
-    p.energy = 0;
-    var dmg = 50 + Math.floor(Math.random() * 31); // 50~80
+    if (gameOver || p.phase !== 'attack' || p.attacks <= 0) return;
+    p.attacks -= 1;
+    var dmg = 50 + Math.floor(Math.random() * 31); /* 50~80 */
     var crit = Math.random() < 0.12;
     if (crit) dmg *= 2;
     hp = Math.max(0, hp - dmg);
@@ -631,21 +950,42 @@
     }, 800);
     floatDamage((crit ? '暴擊 ' : '') + '-' + dmg);
     paintHp();
-    paintPlayer(p);
-    if (hp <= 0) { win(p); return; }
-    setFeedback(p, teamName(p) + '造成 ' + dmg + ' 點傷害！重新練功，再集 10 題！', 'good');
+    if (hp <= 0) { paintPlayer(p); win(p); return; }
+    if (p.attacks > 0) {
+      setFeedback(p, teamName(p) + '造成 ' + dmg + ' 點傷害！還剩 ' + p.attacks + ' 次攻擊！', 'good');
+      paintPlayer(p);
+    } else {
+      resetRound(p);
+      drawQuestion(p);
+      setFeedback(p, teamName(p) + '造成 ' + dmg + ' 點傷害！重新累積答對3題再攻擊！', 'good');
+      paintPlayer(p);
+    }
+  }
+
+  function onContinue(p) {
+    if (gameOver || p.phase !== 'attack' || p.tier3 || p.streak < 3 || p.cycle >= 6) return;
+    p.phase = 'continue';
     drawQuestion(p);
-    /* drawQuestion 會覆寫 feedback，補回攻擊訊息 */
-    setFeedback(p, teamName(p) + '造成 ' + dmg + ' 點傷害！重新練功，再集 10 題！', 'good');
+    setFeedback(p, '挑戰連續6題：再連續答對 ' + (6 - p.streak) + ' 題，攻擊力*3！答錯就先用目前的攻擊。', 'good');
+    paintPlayer(p);
+  }
+  function onAttackNow(p) {
+    if (gameOver || p.phase !== 'continue') return;
+    p.phase = 'attack';
+    p.locked = false;
+    showAttackPrompt(p);
+    setFeedback(p, '先攻擊！可攻擊 ' + p.attacks + ' 次。', 'good');
+    paintPlayer(p);
   }
 
   function win(p) {
     gameOver = true;
     sfx.victory();
-    $('victoryTitle').textContent = p.label + '獲勝！';
+    $('victoryTitle').textContent = teamName(p) + '獲勝！';
     $('victoryText').textContent =
       teamName(p) + '（' + p.label + '）給了怪獸最後一擊！' +
-      '　左邊總傷害 ' + players.left.totalDmg + '，右邊總傷害 ' + players.right.totalDmg + '。';
+      '　' + teamName(players.left) + '總傷害 ' + players.left.totalDmg +
+      '，' + teamName(players.right) + '總傷害 ' + players.right.totalDmg + '。';
     setTimeout(function () {
       $('victory').classList.add('show');
       confetti($('victory'));
@@ -655,6 +995,7 @@
 
   function startGame(newLevel) {
     level = newLevel;
+    gameToken += 1;
     var monster = MONSTERS[(level - 1) % MONSTERS.length];
     maxHp = 300 + (level - 1) * 100;
     hp = maxHp;
@@ -666,28 +1007,207 @@
     $('victory').classList.remove('show');
     ['left', 'right'].forEach(function (side) {
       var p = players[side];
-      p.energy = 0; p.correct = 0; p.totalDmg = 0;
-      p.deck = []; p.qIndex = -1; p.picked = []; p.locked = false; p.charged = false;
-      paintPlayer(p);
+      resetRound(p);
+      p.correct = 0; p.totalDmg = 0; p.deck = []; p.qIndex = -1;
     });
     paintHp();
     drawQuestion(players.left);
     drawQuestion(players.right);
+    paintPlayer(players.left);
+    paintPlayer(players.right);
   }
 
-  /* ================= 建立選項按鈕 ================= */
-  ['left', 'right'].forEach(function (side) {
-    var grid = $('steps-' + side);
-    STEP_DEFS.forEach(function (def) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'step-btn ' + def.cls;
-      btn.textContent = def.step;
-      btn.setAttribute('aria-label', side === 'left' ? '左邊選 ' + def.step : '右邊選 ' + def.step);
-      btn.addEventListener('click', function () { onStep(players[side], def.step); });
-      grid.appendChild(btn);
+  /* ================= 選項按鈕（依設定建立） ================= */
+  function buildSteps() {
+    var n = config.options.length;
+    var cols = n <= 2 ? n : (n <= 6 ? 3 : 4);
+    ['left', 'right'].forEach(function (side) {
+      var grid = $('steps-' + side);
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      config.options.forEach(function (opt, i) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-btn c' + (i % 8);
+        btn.textContent = opt;
+        btn.setAttribute('aria-label', players[side].label + '選 ' + opt);
+        btn.addEventListener('click', function () { onStep(players[side], opt); });
+        grid.appendChild(btn);
+      });
     });
+  }
+
+  function renderTitleAndCheat() {
+    document.title = config.title;
+    $('gameTitle').textContent = config.title;
+    var cheat = $('cheatBar');
+    if (config.cheat && config.cheat.trim()) {
+      cheat.style.display = '';
+      cheat.innerHTML = esc(config.cheat).replace(/([×÷]\s?\d+)/g, '<b>$1</b>') +
+        '<span class="designer-foot">　瑞穗國小張老師設計</span>';
+    } else {
+      cheat.style.display = 'none';
+    }
+  }
+  function applyConfig(cfg, save) {
+    config = normalizeConfig(cfg);
+    if (save) saveConfig();
+    renderTitleAndCheat();
+    buildSteps();
+    startGame(1);
+  }
+
+  /* ================= 老師設定頁 ================= */
+  function questionsToText(questions) {
+    return questions.map(function (q) {
+      return q.q + ' | ' + q.steps.join(',') + (q.hint ? ' | ' + q.hint : '');
+    }).join('\n');
+  }
+  function addOptionRow(value) {
+    var row = document.createElement('div');
+    row.className = 'option-row';
+    var input = document.createElement('input');
+    input.type = 'text'; input.className = 'option-input';
+    input.maxLength = 16; input.value = value || '';
+    input.setAttribute('aria-label', '選項文字');
+    var del = document.createElement('button');
+    del.type = 'button'; del.textContent = '✕';
+    del.setAttribute('aria-label', '刪除這個選項');
+    del.addEventListener('click', function () { row.remove(); });
+    row.appendChild(input); row.appendChild(del);
+    $('optionList').appendChild(row);
+    return input;
+  }
+  function setSettingsMsg(text, kind) {
+    var el = $('settingsMsg');
+    el.textContent = text || '';
+    el.className = 'settings-msg' + (kind ? ' ' + kind : '');
+    if (text) el.scrollIntoView({ block: 'nearest' });
+  }
+  function populateSettings() {
+    $('setTitle').value = config.title;
+    $('setCheat').value = config.cheat || '';
+    $('setQuestions').value = questionsToText(config.questions);
+    $('optionList').innerHTML = '';
+    config.options.forEach(function (opt) { addOptionRow(opt); });
+    setSettingsMsg('', '');
+    $('fileInput').value = '';
+  }
+  function openSettings() {
+    populateSettings();
+    $('settingsOverlay').classList.add('show');
+    $('setTitle').focus();
+  }
+  function closeSettings() {
+    $('settingsOverlay').classList.remove('show');
+  }
+
+  /* 讀取設定表單；有錯誤時列出並回傳 null */
+  function readSettingsForm() {
+    var errors = [];
+    var title = $('setTitle').value.trim();
+    if (!title) errors.push('遊戲標題不能空白。');
+    var cheat = $('setCheat').value.trim();
+
+    var optionInputs = $('optionList').querySelectorAll('.option-input');
+    var options = [];
+    var seen = {};
+    optionInputs.forEach(function (input) {
+      var v = input.value.trim();
+      if (!v) return;
+      if (seen[v]) errors.push('選項「' + v + '」重複了，請刪掉一個。');
+      seen[v] = true;
+      options.push(v);
+    });
+    if (options.length < 2) errors.push('選項至少要有 2 個。');
+    if (options.length > 12) errors.push('選項最多 12 個，目前有 ' + options.length + ' 個。');
+
+    var questions = [];
+    var lines = $('setQuestions').value.split(/\r?\n/);
+    lines.forEach(function (line, idx) {
+      var text = line.trim();
+      if (!text || text.charAt(0) === '#') return;
+      var parts = /[|｜]/.test(text) ? text.split(/[|｜]/) : text.split('\t');
+      if (parts.length < 2) {
+        errors.push('第 ' + (idx + 1) + ' 行格式不對，要寫成「題目 | 正確步驟」：' + text);
+        return;
+      }
+      var qText = parts[0].trim();
+      var steps = parts[1].split(/[,，、]/).map(function (s) { return s.trim(); })
+        .filter(function (s) { return s; });
+      var hint = parts.slice(2).join('|').trim();
+      if (!qText) { errors.push('第 ' + (idx + 1) + ' 行題目是空白的。'); return; }
+      if (!steps.length) { errors.push('第 ' + (idx + 1) + ' 行沒有寫正確步驟。'); return; }
+      if (steps.length > 6) { errors.push('第 ' + (idx + 1) + ' 行步驟太多（最多6個）。'); return; }
+      steps.forEach(function (s) {
+        if (!seen[s]) errors.push('第 ' + (idx + 1) + ' 行的步驟「' + s + '」不在選項裡，請先在下面「調整選項按鈕」加上它。');
+      });
+      questions.push({ q: qText, steps: steps, hint: hint });
+    });
+    if (!questions.length) errors.push('至少要有一題。');
+
+    if (errors.length) {
+      setSettingsMsg('還不能套用，請先修正：\n' + errors.join('\n'), 'error');
+      return null;
+    }
+    return { title: title, cheat: cheat, options: options, questions: questions };
+  }
+
+  function applyFromSettings() {
+    var cfg = readSettingsForm();
+    if (!cfg) return false;
+    applyConfig(cfg, true);
+    closeSettings();
+    showToast('老師設定', '新遊戲開始！');
+    return true;
+  }
+
+  function downloadNewGame() {
+    var cfg = readSettingsForm();
+    if (!cfg) return;
+    applyConfig(cfg, true);
+    var clone = document.documentElement.cloneNode(true);
+    var settings = clone.querySelector('#settingsOverlay');
+    if (settings) settings.classList.remove('show');
+    var victory = clone.querySelector('#victory');
+    if (victory) {
+      victory.classList.remove('show');
+      victory.querySelectorAll('.confetti').forEach(function (el) { el.remove(); });
+    }
+    var toasts = clone.querySelector('#toasts');
+    if (toasts) toasts.innerHTML = '';
+    var frame = clone.querySelector('#bgmFrame');
+    if (frame) frame.removeAttribute('src');
+    ['steps-left', 'steps-right', 'picked-left', 'picked-right',
+     'qText-left', 'qText-right', 'feedback-left', 'feedback-right',
+     'optionList', 'setQuestions'].forEach(function (id) {
+      var el = clone.querySelector('#' + id);
+      if (el) { if (el.tagName === 'TEXTAREA') el.textContent = ''; else el.innerHTML = ''; }
+    });
+    var nameLeft = clone.querySelector('#name-left');
+    var nameRight = clone.querySelector('#name-right');
+    if (nameLeft) nameLeft.setAttribute('value', '左隊');
+    if (nameRight) nameRight.setAttribute('value', '右隊');
+    var titleEl = clone.querySelector('title');
+    if (titleEl) titleEl.textContent = cfg.title;
+    var h1 = clone.querySelector('#gameTitle');
+    if (h1) h1.textContent = cfg.title;
+    var html = '<!doctype html>\n' + clone.outerHTML;
+    var embedded = { id: 'g' + Date.now(), config: cfg };
+    var embeddedJson = JSON.stringify(embedded).replace(/</g, '\\u003c');
+    html = html.replace('var EMBEDDED_CONFIG = /*__EMBEDDED__*/null;',
+                        'var EMBEDDED_CONFIG = ' + embeddedJson + ';');
+    var filename = cfg.title.replace(/[\\\/:*?"<>|]/g, '').trim() || '打怪遊戲';
+    downloadText(filename + '.html', html, 'text/html;charset=utf-8');
+    setSettingsMsg('已下載「' + filename + '.html」，打開就是用目前標題、題目與選項做好的新遊戲網頁。', 'ok');
+  }
+
+  /* ================= 事件綁定 ================= */
+  ['left', 'right'].forEach(function (side) {
     $('attack-' + side).addEventListener('click', function () { onAttack(players[side]); });
+    $('continue-' + side).addEventListener('click', function () { onContinue(players[side]); });
+    $('attackNow-' + side).addEventListener('click', function () { onAttackNow(players[side]); });
+    $('name-' + side).addEventListener('input', function () { paintPlayer(players[side]); });
   });
 
   renderSprite($('heroLeft'), HERO, HERO_PAL);
@@ -695,6 +1215,50 @@
 
   $('restartBtn').addEventListener('click', function () { startGame(1); });
   $('rematchBtn').addEventListener('click', function () { startGame(level + 1); });
+
+  $('settingsBtn').addEventListener('click', openSettings);
+  $('closeSettingsBtn').addEventListener('click', closeSettings);
+  $('cancelSettingsBtn').addEventListener('click', closeSettings);
+  $('settingsOverlay').addEventListener('click', function (e) {
+    if (e.target === $('settingsOverlay')) closeSettings();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSettings();
+  });
+  $('addOptionBtn').addEventListener('click', function () {
+    if ($('optionList').querySelectorAll('.option-input').length >= 12) {
+      setSettingsMsg('選項最多 12 個。', 'error');
+      return;
+    }
+    addOptionRow('').focus();
+  });
+  $('applySettingsBtn').addEventListener('click', applyFromSettings);
+  $('importBtn').addEventListener('click', applyFromSettings);
+  $('exportQuestionsBtn').addEventListener('click', function () {
+    downloadText('題目.txt', $('setQuestions').value, 'text/plain;charset=utf-8');
+    setSettingsMsg('已匯出目前題目（題目.txt），格式和匯入相同。', 'ok');
+  });
+  $('restoreBtn').addEventListener('click', function () {
+    applyConfig(deepCopy(DEFAULT_CONFIG), true);
+    closeSettings();
+    showToast('老師設定', '已還原預設，新遊戲開始！');
+  });
+  $('downloadGameBtn').addEventListener('click', downloadNewGame);
+  $('fileInput').addEventListener('change', function () {
+    var file = $('fileInput').files && $('fileInput').files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      $('setQuestions').value = String(reader.result || '');
+      var count = $('setQuestions').value.split(/\r?\n/)
+        .filter(function (l) { return l.trim() && l.trim().charAt(0) !== '#'; }).length;
+      setSettingsMsg('已載入檔案「' + file.name + '」（約 ' + count + ' 行），確認格式後按「匯入題目並開始新遊戲」。', 'ok');
+    };
+    reader.onerror = function () {
+      setSettingsMsg('檔案讀取失敗，請改用貼上題目文字。', 'error');
+    };
+    reader.readAsText(file, 'utf-8');
+  });
 
   /* ================= 音效開關 ================= */
   $('soundBtn').addEventListener('click', function () {
@@ -731,7 +1295,8 @@
     paintBgm();
   });
 
-  startGame(1);
+  /* 套用設定（預設或上次存的）並開始 */
+  applyConfig(config, false);
 })();
 </script>
 </body>
