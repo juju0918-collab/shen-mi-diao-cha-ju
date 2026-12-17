@@ -39,19 +39,21 @@
   .hud h1 {
     margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     flex: 0 1 auto; min-width: 0; font-weight: 900; letter-spacing: .02em;
-    font-size: clamp(17px, 3.4vw, 36px); color: #fff;
+    font-size: clamp(17px, 2.6vw, 36px); color: #fff;
     text-shadow: 2px 2px 0 #c1272d, 4px 4px 0 rgba(20,50,90,.5);
   }
   .hud .designer { flex: none; color: #fff; font-weight: 800; white-space: nowrap;
-    font-size: clamp(11px, 1.6vw, 16px); text-shadow: 2px 2px 0 rgba(20,50,90,.55); }
+    font-size: clamp(11px, 1.3vw, 16px); text-shadow: 2px 2px 0 rgba(20,50,90,.55); }
   .hud .spacer { flex: 1; min-width: 2px; }
-  .hud button {
+  .hud button, .hud a.hud-link {
     flex: none; background: #fff; color: #17456e; border: 3px solid #17324d; font-weight: 900;
-    padding: 5px clamp(6px, 1.2vw, 12px); font-size: clamp(11.5px, 1.7vw, 16px); min-height: 38px;
+    padding: 5px clamp(6px, .9vw, 12px); font-size: clamp(11.5px, 1.35vw, 16px); min-height: 38px;
     box-shadow: 3px 3px 0 rgba(20,50,90,.45); white-space: nowrap;
   }
-  .hud button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
+  .hud a.hud-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .hud button:active, .hud a.hud-link:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
   .hud #settingsBtn { background: #ffd23f; color: #5b3a00; }
+  .hud #practiceLink { background: #3fbf4f; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.25); }
   .bgm-wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .bgm-wrap iframe { width: 1px; height: 1px; border: 0; }
 
@@ -313,9 +315,9 @@
   @media (max-width: 640px) {
     .app { grid-template-rows: auto minmax(0, 22dvh) minmax(0, 1fr) auto; }
     .hud { gap: 3px; }
-    .hud h1 { font-size: 14px; }
+    .hud h1 { font-size: 12.5px; }
     .hud .designer { display: none; }
-    .hud button { padding: 4px 3px; border-width: 2px; font-size: 11px; min-height: 33px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
+    .hud button, .hud a.hud-link { padding: 4px 2px; border-width: 2px; font-size: 10.5px; min-height: 33px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
     .bgm-full, .restart-full { display: none; }
     .designer-foot { display: inline; }
     .fighter-head { width: 38%; top: 4px; }
@@ -349,8 +351,21 @@
     .feedback { min-height: 1.45em; }
     .q-text { min-height: 1.35em; }
     .picked { min-height: 26px; }
-    .hud button { min-height: 31px; }
+    .hud button, .hud a.hud-link { min-height: 31px; }
     .chips .score-chip { display: none; }
+  }
+  /* 手機／平板：標題獨立第一行完整顯示（右側保留練功房），其餘按鈕排第二行均分，不再擠壓標題 */
+  @media (max-width: 900px) {
+    .hud { flex-wrap: wrap; column-gap: 6px; row-gap: 5px; }
+    .hud h1 { order: 1; flex: 1 1 auto; min-width: 0; white-space: normal; overflow: visible;
+      text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2;
+      font-size: clamp(19px, 4.5vw, 30px); }
+    .hud .designer { order: 2; align-self: center; }
+    .hud #practiceLink { order: 3; align-self: center; font-size: clamp(13px, 2.4vw, 16px);
+      padding: 6px 14px; min-height: 38px; }
+    .hud .spacer { order: 4; flex: 0 0 100%; height: 0; min-width: 0; }
+    .hud button { order: 5; flex: 1 1 0; min-width: 0; padding: 4px 1px;
+      font-size: clamp(11px, 2vw, 15px); min-height: 36px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .bob, .bob.flip, .cloud, .attack-btn, .toast, .vs-badge, .victory .trophy, .attack-bar button { animation: none; }
@@ -371,6 +386,7 @@
     <button type="button" id="restartBtn"><span class="restart-full">重新</span>開始</button>
     <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
     <button type="button" id="qrBtn" aria-haspopup="dialog">QR Code</button>
+    <a id="practiceLink" class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/practice.html">練功房</a>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
 
