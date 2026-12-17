@@ -292,13 +292,30 @@
   .settings-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; border-top: 3px dashed #d9a94f; padding-top: 14px; }
   .settings input[type="file"] { font-weight: 700; max-width: 100%; }
 
+  /* ---- QR Code 放大視窗 ---- */
+  .hud #qrBtn { background: #2a2438; color: #fff; }
+  .qr-overlay { position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+    background: rgba(24,20,48,.62); padding: clamp(8px,2dvh,18px); }
+  .qr-overlay.show { display: grid; }
+  .qr-box { background: #fff8e6; border: 4px solid #2a2438; box-shadow: 8px 8px 0 rgba(0,0,0,.4);
+    text-align: center; max-width: 96vw; max-height: 96dvh; overflow-y: auto;
+    padding: clamp(12px,2.5dvh,22px) clamp(14px,3vw,28px); }
+  .qr-box h2 { margin: 0 0 10px; font-size: clamp(20px,3.4vw,30px); color: #17456e; }
+  .qr-code { width: min(78vmin, calc(100dvh - 232px), calc(100vw - 64px)); min-width: 180px;
+    aspect-ratio: 1; margin: 0 auto; background: #fff; border: 3px solid #211d2e; }
+  .qr-code svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+  .qr-hint { margin: 10px 0 4px; font-weight: 900; color: #5b4320; font-size: clamp(13px,2vw,16px); }
+  .qr-url { display: block; word-break: break-all; font-weight: 900; color: #17456e;
+    margin: 4px 0 14px; font-size: clamp(13px,2vw,17px); line-height: 1.5; }
+  .qr-close { min-width: 140px; }
+
   .designer-foot { display: none; }
   @media (max-width: 640px) {
     .app { grid-template-rows: auto minmax(0, 22dvh) minmax(0, 1fr) auto; }
-    .hud { gap: 4px; }
-    .hud h1 { font-size: 15.5px; }
+    .hud { gap: 3px; }
+    .hud h1 { font-size: 14px; }
     .hud .designer { display: none; }
-    .hud button { padding: 4px 6px; border-width: 2px; font-size: 11.5px; min-height: 33px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
+    .hud button { padding: 4px 3px; border-width: 2px; font-size: 11px; min-height: 33px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
     .bgm-full, .restart-full { display: none; }
     .designer-foot { display: inline; }
     .fighter-head { width: 38%; top: 4px; }
@@ -349,10 +366,11 @@
     <h1 id="gameTitle">單位換算打怪遊戲</h1>
     <span class="designer">瑞穗國小張老師設計</span>
     <div class="spacer"></div>
-    <button type="button" id="bgmBtn" aria-pressed="false">♪ <span class="bgm-full">背景音樂：</span><span id="bgmState">播放</span></button>
+    <button type="button" id="bgmBtn" aria-pressed="true" title="按一下暫停背景音樂">♪ <span class="bgm-full">背景音樂：</span><span id="bgmState">播放中</span></button>
     <button type="button" id="soundBtn" aria-pressed="true">音效：開</button>
     <button type="button" id="restartBtn"><span class="restart-full">重新</span>開始</button>
     <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
+    <button type="button" id="qrBtn" aria-haspopup="dialog">QR Code</button>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
 
@@ -512,6 +530,17 @@
       <button type="button" class="set-btn" id="cancelSettingsBtn">取消</button>
     </div>
     <p class="hint" style="margin-top:10px;">「下載新遊戲網頁」會把目前的標題、題目與選項打包成一個可獨立開啟的 HTML 檔，老師可另存分享，就是一套新的遊戲網頁。</p>
+  </div>
+</div>
+
+<!-- QR Code 放大視窗 -->
+<div class="qr-overlay" id="qrOverlay" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="qr-box">
+    <h2 id="qrTitle">掃描 QR Code 進入遊戲</h2>
+    <div class="qr-code" id="qrCode" role="img" aria-label="遊戲網址 QR Code"></div>
+    <p class="qr-hint">用手機或平板的相機掃描上面的 QR Code，就能打開遊戲。</p>
+    <a class="qr-url" id="qrUrl" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html" target="_blank" rel="noopener">https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html</a>
+    <button type="button" class="set-btn primary qr-close" id="closeQrBtn">關閉</button>
   </div>
 </div>
 
@@ -1258,6 +1287,8 @@
     var clone = document.documentElement.cloneNode(true);
     var settings = clone.querySelector('#settingsOverlay');
     if (settings) settings.classList.remove('show');
+    var qrOverlay = clone.querySelector('#qrOverlay');
+    if (qrOverlay) qrOverlay.classList.remove('show');
     var victory = clone.querySelector('#victory');
     if (victory) {
       victory.classList.remove('show');
@@ -1267,9 +1298,22 @@
     if (toasts) toasts.innerHTML = '';
     var frame = clone.querySelector('#bgmFrame');
     if (frame) frame.removeAttribute('src');
+    /* 下載的新遊戲一樣預設打開就有聲音：按鈕狀態還原為開啟 */
+    var cloneBgmBtn = clone.querySelector('#bgmBtn');
+    if (cloneBgmBtn) {
+      cloneBgmBtn.setAttribute('aria-pressed', 'true');
+      cloneBgmBtn.setAttribute('title', '按一下暫停背景音樂');
+    }
+    var cloneBgmState = clone.querySelector('#bgmState');
+    if (cloneBgmState) cloneBgmState.textContent = '播放中';
+    var cloneSoundBtn = clone.querySelector('#soundBtn');
+    if (cloneSoundBtn) {
+      cloneSoundBtn.textContent = '音效：開';
+      cloneSoundBtn.setAttribute('aria-pressed', 'true');
+    }
     ['steps-left', 'steps-right', 'picked-left', 'picked-right',
      'qText-left', 'qText-right', 'feedback-left', 'feedback-right',
-     'winnerSprite', 'optionList', 'setQuestions'].forEach(function (id) {
+     'winnerSprite', 'optionList', 'setQuestions', 'qrCode'].forEach(function (id) {
       var el = clone.querySelector('#' + id);
       if (el) { if (el.tagName === 'TEXTAREA') el.textContent = ''; else el.innerHTML = ''; }
     });
@@ -1291,6 +1335,307 @@
     setSettingsMsg('已下載「' + filename + '.html」，打開就是用目前標題、題目與選項做好的新遊戲網頁。', 'ok');
   }
 
+  /* ================= QR Code（瀏覽器端產生，不需網路） =================
+     byte 模式、錯誤修正等級 M、版本 1~10（最長 213 bytes）。
+     預設用公開網址；若目前頁面本身是公開 http/https 網址（非本機/預覽），
+     就用目前頁面網址（去除查詢參數）產生，方便老師搬到其他網站時自動跟上。 */
+  var DEFAULT_QR_URL = 'https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html';
+  var QR_EC_M = [
+    [10, [[1, 16]]], [16, [[1, 28]]], [26, [[1, 44]]], [18, [[2, 32]]],
+    [24, [[2, 43]]], [16, [[4, 27]]], [18, [[4, 31]]], [22, [[2, 38], [2, 39]]],
+    [22, [[3, 36], [2, 37]]], [26, [[4, 43], [1, 44]]]
+  ];
+  var QR_ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+                  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  var QR_REMAINDER = [0, 7, 7, 7, 7, 7, 0, 0, 0, 0];
+
+  function qrGfMul(x, y) {
+    var z = 0, i;
+    for (i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11d);
+      if (((y >>> i) & 1) !== 0) z ^= x;
+    }
+    return z;
+  }
+  function qrRsDivisor(degree) {
+    var result = [], i, j, root = 1;
+    for (i = 0; i < degree - 1; i++) result.push(0);
+    result.push(1);
+    for (i = 0; i < degree; i++) {
+      for (j = 0; j < result.length; j++) {
+        result[j] = qrGfMul(result[j], root);
+        if (j + 1 < result.length) result[j] ^= result[j + 1];
+      }
+      root = qrGfMul(root, 0x02);
+    }
+    return result;
+  }
+  function qrRsRemainder(data, divisor) {
+    var result = divisor.map(function () { return 0; });
+    data.forEach(function (b) {
+      var factor = b ^ result.shift();
+      result.push(0);
+      divisor.forEach(function (coef, i) { result[i] ^= qrGfMul(coef, factor); });
+    });
+    return result;
+  }
+  function qrUtf8Bytes(str) {
+    var encoded = encodeURIComponent(str), bytes = [], i;
+    for (i = 0; i < encoded.length; i++) {
+      if (encoded.charAt(i) === '%') {
+        bytes.push(parseInt(encoded.substr(i + 1, 2), 16));
+        i += 2;
+      } else {
+        bytes.push(encoded.charCodeAt(i));
+      }
+    }
+    return bytes;
+  }
+  function qrDataCodewords(version) {
+    var total = 0;
+    QR_EC_M[version - 1][1].forEach(function (g) { total += g[0] * g[1]; });
+    return total;
+  }
+  /* 回傳 {version, mask, size, modules}（modules 為 0/1 二維陣列），太長回傳 null */
+  function qrMatrix(text) {
+    var bytes = qrUtf8Bytes(text), version = 0, v, i, j;
+    for (v = 1; v <= 10; v++) {
+      var lenBits = v <= 9 ? 8 : 16;
+      if (4 + lenBits + bytes.length * 8 <= qrDataCodewords(v) * 8) { version = v; break; }
+    }
+    if (!version) return null;
+
+    var bits = [];
+    function appendBits(val, len) {
+      for (var k = len - 1; k >= 0; k--) bits.push((val >>> k) & 1);
+    }
+    appendBits(0x4, 4);
+    appendBits(bytes.length, version <= 9 ? 8 : 16);
+    bytes.forEach(function (b) { appendBits(b, 8); });
+    var capacityBits = qrDataCodewords(version) * 8;
+    appendBits(0, Math.min(4, capacityBits - bits.length));
+    appendBits(0, (8 - bits.length % 8) % 8);
+    for (var pad = 0xec; bits.length < capacityBits; pad ^= 0xec ^ 0x11) appendBits(pad, 8);
+    var data = [];
+    for (i = 0; i < bits.length; i += 8) {
+      var byte = 0;
+      for (j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+      data.push(byte);
+    }
+
+    var ecPerBlock = QR_EC_M[version - 1][0];
+    var divisor = qrRsDivisor(ecPerBlock);
+    var blocks = [], offset = 0;
+    QR_EC_M[version - 1][1].forEach(function (g) {
+      for (var n = 0; n < g[0]; n++) {
+        var blockData = data.slice(offset, offset + g[1]);
+        offset += g[1];
+        blocks.push({ data: blockData, ec: qrRsRemainder(blockData, divisor) });
+      }
+    });
+    var resultBits = [];
+    function pushByte(b) {
+      for (var k = 7; k >= 0; k--) resultBits.push((b >>> k) & 1);
+    }
+    var maxData = Math.max.apply(null, blocks.map(function (b) { return b.data.length; }));
+    for (i = 0; i < maxData; i++) {
+      blocks.forEach(function (b) { if (i < b.data.length) pushByte(b.data[i]); });
+    }
+    for (i = 0; i < ecPerBlock; i++) {
+      blocks.forEach(function (b) { pushByte(b.ec[i]); });
+    }
+    for (i = 0; i < QR_REMAINDER[version - 1]; i++) resultBits.push(0);
+
+    var size = version * 4 + 17;
+    var modules = [], isFunc = [], x, y;
+    for (y = 0; y < size; y++) {
+      modules.push(new Array(size).fill(null));
+      isFunc.push(new Array(size).fill(false));
+    }
+    function setFunc(px, py, val) {
+      if (px >= 0 && px < size && py >= 0 && py < size) {
+        modules[py][px] = val ? 1 : 0;
+        isFunc[py][px] = true;
+      }
+    }
+    for (i = 0; i < size; i++) {
+      setFunc(6, i, i % 2 === 0);
+      setFunc(i, 6, i % 2 === 0);
+    }
+    function finder(cx, cy) {
+      for (var dy = -4; dy <= 4; dy++) {
+        for (var dx = -4; dx <= 4; dx++) {
+          var dist = Math.max(Math.abs(dx), Math.abs(dy));
+          setFunc(cx + dx, cy + dy, dist !== 2 && dist !== 4);
+        }
+      }
+    }
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    var align = QR_ALIGN[version - 1];
+    align.forEach(function (cy, ai) {
+      align.forEach(function (cx, aj) {
+        var last = align.length - 1;
+        if ((ai === 0 && aj === 0) || (ai === 0 && aj === last) || (ai === last && aj === 0)) return;
+        for (var dy = -2; dy <= 2; dy++) {
+          for (var dx = -2; dx <= 2; dx++) {
+            setFunc(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+          }
+        }
+      });
+    });
+    function drawFormat(mask) {
+      var rem = mask, i2; /* 錯誤修正等級 M 的格式位元為 00 */
+      for (i2 = 0; i2 < 10; i2++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      var fb = ((mask << 10) | rem) ^ 0x5412;
+      function bit(n) { return ((fb >>> n) & 1) !== 0; }
+      for (i2 = 0; i2 <= 5; i2++) setFunc(8, i2, bit(i2));
+      setFunc(8, 7, bit(6));
+      setFunc(8, 8, bit(7));
+      setFunc(7, 8, bit(8));
+      for (i2 = 9; i2 < 15; i2++) setFunc(14 - i2, 8, bit(i2));
+      for (i2 = 0; i2 < 8; i2++) setFunc(size - 1 - i2, 8, bit(i2));
+      for (i2 = 8; i2 < 15; i2++) setFunc(8, size - 15 + i2, bit(i2));
+      setFunc(8, size - 8, true);
+    }
+    drawFormat(0);
+    if (version >= 7) {
+      var rem2 = version, i3;
+      for (i3 = 0; i3 < 12; i3++) rem2 = (rem2 << 1) ^ ((rem2 >>> 11) * 0x1f25);
+      var vb = (version << 12) | rem2;
+      for (i3 = 0; i3 < 18; i3++) {
+        var vbit = ((vb >>> i3) & 1) !== 0;
+        setFunc(size - 11 + i3 % 3, Math.floor(i3 / 3), vbit);
+        setFunc(Math.floor(i3 / 3), size - 11 + i3 % 3, vbit);
+      }
+    }
+
+    var bitIdx = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) {
+        for (var jj = 0; jj < 2; jj++) {
+          x = right - jj;
+          var upward = ((right + 1) & 2) === 0;
+          y = upward ? size - 1 - vert : vert;
+          if (modules[y][x] === null) {
+            modules[y][x] = bitIdx < resultBits.length ? resultBits[bitIdx] : 0;
+            bitIdx++;
+          }
+        }
+      }
+    }
+
+    function maskBit(mask, r, c) {
+      switch (mask) {
+        case 0: return (r + c) % 2 === 0;
+        case 1: return r % 2 === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        case 5: return (r * c) % 2 + (r * c) % 3 === 0;
+        case 6: return ((r * c) % 2 + (r * c) % 3) % 2 === 0;
+        default: return ((r + c) % 2 + (r * c) % 3) % 2 === 0;
+      }
+    }
+    function applyMask(mask) {
+      for (var r = 0; r < size; r++) {
+        for (var c = 0; c < size; c++) {
+          if (!isFunc[r][c] && maskBit(mask, r, c)) modules[r][c] ^= 1;
+        }
+      }
+    }
+    function penalty() {
+      var score = 0, r, c;
+      function lineScore(line) {
+        var s = 0, runLen = 1, i4;
+        for (i4 = 1; i4 <= line.length; i4++) {
+          if (i4 < line.length && line[i4] === line[i4 - 1]) runLen++;
+          else {
+            if (runLen >= 5) s += 3 + (runLen - 5);
+            runLen = 1;
+          }
+        }
+        var str = line.join('');
+        for (i4 = 0; i4 + 11 <= str.length; i4++) {
+          var sub = str.substr(i4, 11);
+          if (sub === '10111010000' || sub === '00001011101') s += 40;
+        }
+        return s;
+      }
+      for (r = 0; r < size; r++) {
+        score += lineScore(modules[r]);
+        score += lineScore(modules.map(function (row) { return row[r]; }));
+      }
+      for (r = 0; r < size - 1; r++) {
+        for (c = 0; c < size - 1; c++) {
+          var v0 = modules[r][c];
+          if (v0 === modules[r][c + 1] && v0 === modules[r + 1][c] && v0 === modules[r + 1][c + 1]) score += 3;
+        }
+      }
+      var dark = 0;
+      modules.forEach(function (row) { row.forEach(function (cell) { dark += cell; }); });
+      var k = Math.max(0, Math.ceil(Math.abs(dark / (size * size) - 0.5) / 0.05) - 1);
+      score += k * 10;
+      return score;
+    }
+
+    var bestMask = 0, bestPenalty = Infinity;
+    for (var mask = 0; mask < 8; mask++) {
+      applyMask(mask);
+      drawFormat(mask);
+      var p = penalty();
+      if (p < bestPenalty) { bestPenalty = p; bestMask = mask; }
+      applyMask(mask); /* 還原 */
+    }
+    applyMask(bestMask);
+    drawFormat(bestMask);
+    return { version: version, mask: bestMask, size: size, modules: modules };
+  }
+
+  function qrPageUrl() {
+    try {
+      var loc = window.location;
+      var host = (loc.hostname || '').toLowerCase();
+      var path = loc.pathname || '';
+      if ((loc.protocol === 'http:' || loc.protocol === 'https:') && host) {
+        var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' ||
+          /\.local$/.test(host) || /^192\.168\./.test(host) || /^10\./.test(host) ||
+          /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+        var isPreview = host.indexOf('muse') !== -1 || host.indexOf('preview') !== -1 ||
+          host.indexOf('sandbox') !== -1 || host.indexOf('artifact') !== -1 ||
+          path.indexOf('/spaces/') === 0;
+        if (!isLocal && !isPreview) return loc.origin + path;
+      }
+    } catch (e) { /* 讀不到網址就用預設公開網址 */ }
+    return DEFAULT_QR_URL;
+  }
+  function openQr() {
+    var url = qrPageUrl();
+    var qr = qrMatrix(url);
+    if (!qr) { url = DEFAULT_QR_URL; qr = qrMatrix(url); }
+    var quiet = 4, total = qr.size + quiet * 2, d = '', x, y;
+    for (y = 0; y < qr.size; y++) {
+      for (x = 0; x < qr.size; x++) {
+        if (qr.modules[y][x]) d += 'M' + (x + quiet) + ' ' + (y + quiet) + 'h1v1h-1z';
+      }
+    }
+    $('qrCode').innerHTML =
+      '<svg viewBox="0 0 ' + total + ' ' + total + '" aria-hidden="true">' +
+      '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
+      '<path d="' + d + '" fill="#000000"/></svg>';
+    $('qrCode').setAttribute('aria-label', '遊戲網址 QR Code：' + url);
+    var link = $('qrUrl');
+    link.textContent = url;
+    link.href = url;
+    $('qrOverlay').classList.add('show');
+    $('closeQrBtn').focus();
+  }
+  function closeQr() {
+    if (!$('qrOverlay').classList.contains('show')) return;
+    $('qrOverlay').classList.remove('show');
+    $('qrBtn').focus();
+  }
+
   /* ================= 事件綁定 ================= */
   ['left', 'right'].forEach(function (side) {
     $('attack-' + side).addEventListener('click', function () { onAttack(players[side]); });
@@ -1304,6 +1649,12 @@
   $('restartBtn').addEventListener('click', function () { startGame(); });
   $('rematchBtn').addEventListener('click', function () { startGame(); });
 
+  $('qrBtn').addEventListener('click', openQr);
+  $('closeQrBtn').addEventListener('click', closeQr);
+  $('qrOverlay').addEventListener('click', function (e) {
+    if (e.target === $('qrOverlay')) closeQr();
+  });
+
   $('settingsBtn').addEventListener('click', openSettings);
   $('closeSettingsBtn').addEventListener('click', closeSettings);
   $('cancelSettingsBtn').addEventListener('click', closeSettings);
@@ -1311,7 +1662,7 @@
     if (e.target === $('settingsOverlay')) closeSettings();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeSettings();
+    if (e.key === 'Escape') { closeSettings(); closeQr(); }
   });
   $('addOptionBtn').addEventListener('click', function () {
     if ($('optionList').querySelectorAll('.option-input').length >= 12) {
@@ -1356,8 +1707,12 @@
     if (soundOn) sfx.step();
   });
 
-  /* ================= 背景音樂（老師指定的 YouTube） ================= */
-  var bgmStarted = false, bgmPlaying = false;
+  /* ================= 背景音樂（老師指定的 YouTube，預設開啟） =================
+     開頁立即嘗試有聲自動播放（autoplay、循環、不靜音）；瀏覽器若阻擋，
+     使用者第一次點任何地方或按任何鍵時自動開始，不必再按音樂按鈕。
+     手動暫停後，自動邏輯不會再把它打開。 */
+  var BGM_SRC = 'https://www.youtube.com/embed/eDgHG-ScLLQ?autoplay=1&mute=0&loop=1&playlist=eDgHG-ScLLQ&controls=0&enablejsapi=1&rel=0';
+  var bgmStarted = false, bgmPlaying = true, bgmUserOff = false, bgmConfirmed = false;
   function bgmCommand(func) {
     var frame = $('bgmFrame');
     if (frame.contentWindow) {
@@ -1365,23 +1720,71 @@
     }
   }
   function paintBgm() {
-    $('bgmState').textContent = bgmPlaying ? '暫停' : '播放';
+    $('bgmState').textContent = bgmPlaying ? '播放中' : '已暫停';
     $('bgmBtn').setAttribute('aria-pressed', String(bgmPlaying));
+    $('bgmBtn').title = bgmPlaying ? '按一下暫停背景音樂' : '按一下播放背景音樂';
   }
-  $('bgmBtn').addEventListener('click', function () {
+  function startBgm() {
+    if (bgmUserOff) return;
+    bgmPlaying = true;
     if (!bgmStarted) {
       bgmStarted = true;
-      bgmPlaying = true;
-      $('bgmFrame').src = 'https://www.youtube.com/embed/eDgHG-ScLLQ?autoplay=1&loop=1&playlist=eDgHG-ScLLQ&controls=0&enablejsapi=1&rel=0';
-    } else if (bgmPlaying) {
-      bgmPlaying = false;
-      bgmCommand('pauseVideo');
+      $('bgmFrame').src = BGM_SRC;
     } else {
-      bgmPlaying = true;
+      bgmCommand('unMute');
       bgmCommand('playVideo');
     }
     paintBgm();
+  }
+  /* YouTube 回報真的在播放後，就不必在每次操作時重送播放指令；
+     若被瀏覽器擋下而停住，下一次點擊/按鍵會再自動嘗試。 */
+  window.addEventListener('message', function (event) {
+    if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(event.origin || '')) return;
+    var data = event.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { return; }
+    }
+    if (!data || data.event !== 'onStateChange') return;
+    if (data.info === 1) bgmConfirmed = true;
+    else if (data.info === 2) bgmConfirmed = false;
   });
+  $('bgmFrame').addEventListener('load', function () {
+    var frame = $('bgmFrame');
+    if (frame.contentWindow) {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'bgmFrame' }), '*');
+    }
+    if (bgmStarted && bgmPlaying && !bgmUserOff) {
+      bgmCommand('unMute');
+      bgmCommand('playVideo');
+    }
+  });
+  /* 第一次互動就解鎖聲音：背景音樂自動開始，音效的 AudioContext 也一併喚醒 */
+  function unlockAudio() {
+    if (soundOn) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) { /* 音效失敗不影響遊戲 */ }
+    }
+    if (!bgmUserOff && !bgmConfirmed) startBgm();
+  }
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('keydown', unlockAudio);
+  $('bgmBtn').addEventListener('click', function () {
+    if (bgmPlaying) {
+      bgmUserOff = true;
+      bgmPlaying = false;
+      bgmConfirmed = false;
+      bgmCommand('pauseVideo');
+      paintBgm();
+    } else {
+      bgmUserOff = false;
+      bgmConfirmed = false;
+      startBgm();
+    }
+  });
+  /* 預設打開就有聲音：載入後立即嘗試自動播放 */
+  startBgm();
 
   window.addEventListener('resize', function () {
     fitOneLine($('qText-left'));
