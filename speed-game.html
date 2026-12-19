@@ -55,6 +55,7 @@
   .hud button:active, .hud a.hud-link:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
   .hud #settingsBtn { background: #ffd23f; color: #5b3a00; }
   .hud #practiceLink { background: #3fbf4f; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.25); }
+  .hud #arithmeticLink { background: #7b5ea7; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.25); }
   .bgm-wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .bgm-wrap iframe { width: 1px; height: 1px; border: 0; }
 
@@ -379,18 +380,23 @@
     .picked .slot { font-size: clamp(12px, 1.8vw, 17px); padding: 2px 6px; }
     .feedback { min-height: 1.45em; font-size: clamp(11.5px, 1.6vw, 16px); }
   }
-  /* 手機／平板：標題獨立第一行完整顯示（右側保留練功房），其餘按鈕排第二行均分，不再擠壓標題 */
+  /* 手機／平板：標題獨立第一行完整顯示（右側保留練功房、四則運算），其餘按鈕排第二行均分，不再擠壓標題 */
   @media (max-width: 900px) {
     .hud { flex-wrap: wrap; column-gap: 6px; row-gap: 5px; }
     .hud h1 { order: 1; flex: 1 1 auto; min-width: 0; white-space: normal; overflow: visible;
       text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2;
       font-size: clamp(19px, 4.5vw, 30px); }
     .hud .designer { order: 2; align-self: center; }
-    .hud #practiceLink { order: 3; align-self: center; font-size: clamp(13px, 2.4vw, 16px);
-      padding: 6px 14px; min-height: 38px; }
+    .hud #practiceLink, .hud #arithmeticLink { order: 3; align-self: center; font-size: clamp(13px, 2.4vw, 16px);
+      padding: 6px clamp(8px, 2vw, 14px); min-height: 38px; }
     .hud .spacer { order: 4; flex: 0 0 100%; height: 0; min-width: 0; }
     .hud button { order: 5; flex: 1 1 0; min-width: 0; padding: 4px 1px;
       font-size: clamp(11px, 2vw, 15px); min-height: 36px; }
+  }
+  /* 小手機：標題與練功房／四則運算按鈕一起縮小，第一行完整放下不擠壓 */
+  @media (max-width: 480px) {
+    .hud h1 { font-size: clamp(16px, 5vw, 19px); }
+    .hud #practiceLink, .hud #arithmeticLink { font-size: 12.5px; padding: 6px 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .bob, .bob.flip, .cloud, .attack-btn, .toast, .vs-badge, .victory .trophy, .attack-bar button { animation: none; }
@@ -412,6 +418,7 @@
     <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
     <button type="button" id="qrBtn" aria-haspopup="dialog">QR Code</button>
     <a id="practiceLink" class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/practice.html">練功房</a>
+    <a id="arithmeticLink" class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/arithmetic.html">四則運算</a>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
 
