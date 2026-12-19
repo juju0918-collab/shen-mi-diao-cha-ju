@@ -196,16 +196,13 @@
   .attack-bar button:active { transform: translateY(3px); box-shadow: 0 1px 0 #211d2e; }
   .keypad-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: 1fr; gap: clamp(5px, 1vw, 12px); container-type: size; }
-  .key-btn { border: 4px solid #211d2e; font-weight: 900; color: #fff; min-height: 0; min-width: 0; padding: 2px;
+  .key-btn { border: 4px solid #211d2e; background: #2f7fe0; font-weight: 900; color: #fff; min-height: 0; min-width: 0; padding: 2px;
     /* 字級同時受按鍵格實際寬高限制：平板橫向格子被壓扁時，字跟著縮小，不超出格子 */
     font-size: clamp(14px, min(4vw, 6dvh, 15cqw, 16.5cqh), 40px);
     box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
     text-shadow: 3px 3px 0 rgba(0,0,0,.3); overflow: hidden; line-height: 1.15; }
   .key-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
-  .key-btn.c0 { background: #2f7fe0; } .key-btn.c1 { background: #7b5ea7; }
-  .key-btn.c2 { background: #159a8c; } .key-btn.c3 { background: #5b8c5a; }
-  .key-btn.c4 { background: #e07b2f; } .key-btn.c5 { background: #c1272d; }
-  .key-btn.c6 { background: #d6336c; } .key-btn.c7 { background: #1971c2; }
+  /* 0–9 與小數點左右兩邊統一同色（上方 .key-btn 底色）；以下功能鍵保留不同顏色區別 */
   .key-btn.key-back { background: #7b5ea7; }
   .key-btn.key-clear { background: #e07b2f; white-space: nowrap; font-size: clamp(12px, min(2.6vw, 4.6dvh, 9cqw, 16cqh), 30px); }
   .key-btn.key-confirm { background: #3fbf4f; grid-row: span 2; white-space: nowrap;
@@ -1365,10 +1362,10 @@
     ['left', 'right'].forEach(function (side) {
       var grid = $('keypad-' + side);
       grid.innerHTML = '';
-      KEYPAD_KEYS.forEach(function (k, i) {
+      KEYPAD_KEYS.forEach(function (k) {
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'key-btn c' + (i % 8) + (k.cls ? ' ' + k.cls : '');
+        btn.className = 'key-btn' + (k.cls ? ' ' + k.cls : '');
         btn.textContent = k.label;
         btn.setAttribute('aria-label', players[side].label + ' ' + (k.aria || ('輸入 ' + k.label)));
         btn.addEventListener('click', function () {
