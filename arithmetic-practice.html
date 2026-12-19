@@ -56,8 +56,6 @@
   .hud button:active, .hud a.hud-link:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
   .hud #settingsBtn { background: #ffd23f; color: #5b3a00; }
   .hud a.hud-link.battle-link { background: #7b5ea7; }
-  .hud a.hud-link.unit-link { background: #2f7fe0; }
-  .hud a.hud-link.unit-practice-link { background: #3fbf4f; }
   @media (max-width: 1240px) { .hud .designer { display: none; } }
   .bgm-wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .bgm-wrap iframe { width: 1px; height: 1px; border: 0; }
@@ -350,7 +348,7 @@
     .answer-box { font-size: clamp(22px, min(5cqw, 4.2dvh), 34px); }
     .feedback { min-height: 1.45em; font-size: clamp(12px, 1.8vw, 17px); }
   }
-  /* 中小螢幕：標題獨立第一行完整顯示（右側放三個連結），其餘按鈕排第二行均分，不擠壓標題 */
+  /* 中小螢幕：標題獨立第一行完整顯示（右側放對打連結），其餘按鈕排第二行均分，不擠壓標題 */
   @media (max-width: 1100px) {
     .hud { flex-wrap: wrap; column-gap: 6px; row-gap: 5px; }
     .hud h1 { order: 1; flex: 1 1 150px; min-width: 0; white-space: normal; overflow: visible;
@@ -428,8 +426,6 @@
     <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
     <button type="button" id="qrBtn" aria-haspopup="dialog">QR Code</button>
     <a class="hud-link battle-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/arithmetic.html" title="前往四則運算左右對打版">⚔ 四則對打</a>
-    <a class="hud-link unit-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html" title="前往單位換算左右對打版">單位換算</a>
-    <a class="hud-link unit-practice-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/practice.html" title="前往單位換算練功房">單位練功房</a>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
 

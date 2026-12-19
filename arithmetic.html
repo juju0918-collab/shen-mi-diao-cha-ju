@@ -55,7 +55,6 @@
   .hud button:active, .hud a.hud-link:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
   .hud #settingsBtn { background: #ffd23f; color: #5b3a00; }
   .hud #practiceLink { background: #3fbf4f; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.25); }
-  .hud #unitLink { background: #2f7fe0; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.25); }
   @media (max-width: 1180px) { .hud .designer { display: none; } }
   .bgm-wrap { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
   .bgm-wrap iframe { width: 1px; height: 1px; border: 0; }
@@ -393,7 +392,7 @@
     .answer-box { font-size: clamp(20px, min(5cqw, 4dvh), 30px); }
     .feedback { min-height: 1.45em; font-size: clamp(11.5px, 1.6vw, 16px); }
   }
-  /* 手機／平板：標題獨立第一行完整顯示（右側保留單位換算／練功房），其餘按鈕排第二行均分 */
+  /* 手機／平板：標題獨立第一行完整顯示（右側保留練功房），其餘按鈕排第二行均分 */
   @media (max-width: 900px) {
     .hud { flex-wrap: wrap; column-gap: 6px; row-gap: 5px; }
     .hud h1 { order: 1; flex: 1 1 130px; min-width: 0; white-space: normal; overflow: visible;
@@ -425,7 +424,6 @@
     <button type="button" id="restartBtn"><span class="restart-full">重新</span>開始</button>
     <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
     <button type="button" id="qrBtn" aria-haspopup="dialog">QR Code</button>
-    <a id="unitLink" class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html">單位換算</a>
     <a id="practiceLink" class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/arithmetic-practice.html" title="四則運算練功房（題目與本頁設定同步）">練功房</a>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
