@@ -196,16 +196,16 @@
   .attack-bar button:active { transform: translateY(3px); box-shadow: 0 1px 0 #211d2e; }
   .keypad-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: 1fr; gap: clamp(5px, 1vw, 12px); container-type: size; }
-  .key-btn { border: 4px solid #211d2e; background: #2f7fe0; font-weight: 900; color: #fff; min-height: 0; min-width: 0; padding: 2px;
+  .key-btn { border: 4px solid #211d2e; background: #e3e6ea; font-weight: 900; color: #23202a; min-height: 0; min-width: 0; padding: 2px;
     /* 字級同時受按鍵格實際寬高限制：平板橫向格子被壓扁時，字跟著縮小，不超出格子 */
     font-size: clamp(14px, min(4vw, 6dvh, 15cqw, 16.5cqh), 40px);
     box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
-    text-shadow: 3px 3px 0 rgba(0,0,0,.3); overflow: hidden; line-height: 1.15; }
+    text-shadow: 1px 1px 0 rgba(255,255,255,.8); overflow: hidden; line-height: 1.15; }
   .key-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
-  /* 0–9 與小數點左右兩邊統一同色（上方 .key-btn 底色）；以下功能鍵保留不同顏色區別 */
-  .key-btn.key-back { background: #7b5ea7; }
-  .key-btn.key-clear { background: #e07b2f; white-space: nowrap; font-size: clamp(12px, min(2.6vw, 4.6dvh, 9cqw, 16cqh), 30px); }
-  .key-btn.key-confirm { background: #3fbf4f; grid-row: span 2; white-space: nowrap;
+  /* 0–9 與小數點左右兩邊統一淺灰底、深色字（上方 .key-btn）；以下功能鍵保留不同顏色與白字區別 */
+  .key-btn.key-back { background: #7b5ea7; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3); }
+  .key-btn.key-clear { background: #e07b2f; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3); white-space: nowrap; font-size: clamp(12px, min(2.6vw, 4.6dvh, 9cqw, 16cqh), 30px); }
+  .key-btn.key-confirm { background: #3fbf4f; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3); grid-row: span 2; white-space: nowrap;
     font-size: clamp(10px, min(3.2vw, 5.4dvh, 5.2cqw, 30cqh), 36px); }
   .key-btn.key-zero { grid-column: span 2; }
   .attack-zone { flex: 1; min-height: 0; display: none; flex-direction: column; align-items: stretch;
@@ -366,7 +366,8 @@
     .answer-label { font-size: 13px; }
     .answer-box { min-width: 84px; padding: 1px 8px; border-width: 3px; font-size: 22px; }
     .feedback { font-size: 11.5px; min-height: 2.4em; }
-    .key-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; text-shadow: 1.5px 1.5px 0 rgba(0,0,0,.3); }
+    .key-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; }
+    .key-btn.key-back, .key-btn.key-clear, .key-btn.key-confirm { text-shadow: 1.5px 1.5px 0 rgba(0,0,0,.3); }
     .keypad-grid { gap: 5px; }
     .attack-btn { font-size: 21px; border-width: 3px; }
     .cheat { font-size: 10.5px; padding: 3px 5px; border-width: 2px; }
