@@ -306,6 +306,25 @@
   .settings-msg.ok { display: block; background: #dcf5dc; color: #1e7d32; }
   .settings-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; border-top: 3px dashed #d9a94f; padding-top: 14px; }
   .settings input[type="file"] { font-weight: 700; max-width: 100%; }
+  .excel-example { border-collapse: collapse; width: 100%; margin: 0 0 12px; background: #fffdf4;
+    font-size: 14.5px; font-weight: 700; }
+  .excel-example th, .excel-example td { border: 2px solid #b8c4ce; padding: 7px 9px; text-align: left;
+    overflow-wrap: anywhere; line-height: 1.5; }
+  .excel-example th { background: #2e7d32; color: #fff; font-weight: 900; }
+  .excel-example td.steps-cell { white-space: nowrap; }
+  @media (max-width: 560px) {
+    .excel-example { font-size: 13px; }
+    .excel-example th, .excel-example td { padding: 5px 6px; }
+    .excel-example td.steps-cell { white-space: normal; }
+  }
+  .upload-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 6px;
+    background: #dcf5dc; border: 3px solid #2e7d32; padding: 12px; }
+  .upload-row label.field { margin: 0; color: #1e7d32; font-size: 16px; }
+  .upload-row input[type="file"] { flex: 1 1 220px; min-width: 0; background: #fffdf4;
+    border: 2px solid #2a2438; padding: 8px; }
+  .paste-backup { margin-top: 14px; border-top: 2px dashed #d9a94f; padding-top: 10px; }
+  .paste-backup summary { cursor: pointer; font-weight: 900; color: #17456e; padding: 4px 0; }
+  .paste-backup textarea { min-height: 120px; margin-top: 8px; }
 
   /* ---- QR Code 放大視窗 ---- */
   .hud #qrBtn { background: #2a2438; color: #fff; }
@@ -488,25 +507,39 @@
     </section>
 
     <section>
-      <h3>2. 匯入題目</h3>
-      <p class="hint">每行一題，格式：<code>題目 | 正確步驟</code>，步驟用逗號分隔；提示可省略，寫在第二個 <code>|</code> 後面。正確步驟必須是下面「選項」裡有的按鈕。</p>
-      <pre>3.9 公里/時 = (□) 公分/時？ | ×1000,×100 | 長度換小單位要乘
-36 公里/時 = (□) 公尺/秒？ | ×1000,÷60,÷60</pre>
-      <label class="field" for="setQuestions">題目（每行一題）</label>
-      <textarea id="setQuestions" spellcheck="false"></textarea>
+      <h3>2. 匯入題目（Excel）</h3>
+      <p class="hint">先下載 Excel 範本（裡面就是目前的題目），用 Excel 改好題目後存檔，再上傳匯入。支援 <code>.xlsx</code>、<code>.xls</code>、<code>.csv</code>，在瀏覽器裡直接解析，不需網路。</p>
+      <p class="hint">Excel 格式：第一列是標題列「<b>題目</b>」「<b>正確步驟</b>」（第三欄「提示」可省略），之後每一列一題。正確步驟用逗號分隔，例如 <code>×1000,÷60</code>；寫成 <code>x1000,/60</code>、中文逗號或空白分隔也可以，匯入時會自動轉成 × 和 ÷。正確步驟必須是下面「選項」裡有的按鈕。</p>
+      <table class="excel-example" aria-label="Excel 題目格式範例">
+        <thead><tr><th>題目</th><th>正確步驟</th><th>提示（可省略）</th></tr></thead>
+        <tbody>
+          <tr><td>3.9 公里/時 = (□) 公分/時？</td><td class="steps-cell">×1000,×100</td><td>長度換小單位要乘</td></tr>
+          <tr><td>36 公里/時 = (□) 公尺/秒？</td><td class="steps-cell">×1000,÷60,÷60</td><td></td></tr>
+        </tbody>
+      </table>
       <div class="set-row">
-        <label class="field" for="fileInput" style="margin:0;">上傳文字檔匯入：</label>
-        <input type="file" id="fileInput" accept=".txt,text/plain" />
+        <button type="button" class="set-btn gold" id="templateBtn">下載 Excel 範本（.xlsx，含目前題目）</button>
+        <button type="button" class="set-btn" id="exportQuestionsBtn">匯出目前題目（.xlsx）</button>
       </div>
-      <div class="set-row">
-        <button type="button" class="set-btn primary" id="importBtn">匯入題目並開始新遊戲</button>
-        <button type="button" class="set-btn" id="exportQuestionsBtn">匯出目前題目（下載 .txt）</button>
+      <div class="upload-row">
+        <label class="field" for="fileInput">上傳 Excel 匯入：</label>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" />
       </div>
+      <p class="hint">選擇檔案後會立即匯入：成功會顯示題數並用新題目開始新遊戲；格式有問題會提示是哪一列，原來的題目不會被改壞。</p>
+      <details class="paste-backup">
+        <summary>備用：貼上文字匯入／查看目前題目</summary>
+        <p class="hint" style="margin-top:8px;">每行一題，格式：<code>題目 | 正確步驟</code>，步驟用逗號分隔；提示可省略，寫在第二個 <code>|</code> 後面。</p>
+        <label class="field" for="setQuestions">題目（每行一題）</label>
+        <textarea id="setQuestions" spellcheck="false"></textarea>
+        <div class="set-row">
+          <button type="button" class="set-btn primary" id="importBtn">用上方文字匯入並開始新遊戲</button>
+        </div>
+      </details>
     </section>
 
     <section>
       <h3>3. 調整選項按鈕</h3>
-      <p class="hint">答題區的選項按鈕，可增刪或改文字（2～12 個，不可重複）。題目的正確步驟要和這裡的選項文字完全相同。</p>
+      <p class="hint">答題區的選項按鈕，可增刪或改文字（2～12 個，不可重複）。Excel 裡的正確步驟要是這裡有的選項（x、* 會自動轉成 ×，/ 會自動轉成 ÷）。</p>
       <div class="option-list" id="optionList"></div>
       <div class="set-row">
         <button type="button" class="set-btn" id="addOptionBtn">＋ 新增選項</button>
@@ -536,6 +569,1232 @@
   </div>
 </div>
 
+<script>
+/* ================= Excel 題目匯入／匯出（內嵌解析，不需網路） =================
+   支援 .xlsx（ZIP+XML）、舊版 .xls（BIFF／SpreadsheetML／HTML 表格）、.csv。
+   匯出為標準 .xlsx（ZIP 儲存格式＋inlineStr），Excel／LibreOffice 皆可開啟。 */
+var QuestionExcel = (function () {
+  'use strict';
+
+  function toHalfWidth(s) {
+    return String(s == null ? '' : s).replace(/[\uFF01-\uFF5E\u3000]/g, function (c) {
+      return c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    });
+  }
+  /* 步驟正規化：x1000、*1000、乘1000 → ×1000；/60、除60 → ÷60 */
+  function canonicalStep(s) {
+    var t = toHalfWidth(s).trim();
+    t = t.replace(/除以\s*(?=\d)/g, '÷').replace(/除\s*(?=\d)/g, '÷')
+         .replace(/乘以\s*(?=\d)/g, '×').replace(/乘\s*(?=\d)/g, '×');
+    t = t.replace(/[✕✖✗╳]/g, 'x').replace(/[∕⁄]/g, '/');
+    t = t.replace(/([xX*])\s*(?=\d)/g, '×').replace(/\/\s*(?=\d)/g, '÷');
+    t = t.replace(/([×÷])\s+/g, '$1').replace(/\s+([×÷])/g, '$1');
+    t = t.replace(/([×÷])(\d+(?:\.\d+)?)倍/g, '$1$2');
+    t = t.replace(/([×÷])(\d+(?:\.\d+)?)/g, function (m, op, num) {
+      var n = parseFloat(num);
+      return op + (isFinite(n) ? String(n) : num);
+    });
+    return t;
+  }
+  function stepKey(s) {
+    return canonicalStep(s).replace(/\s+/g, '').toLowerCase();
+  }
+  function optionMap(options) {
+    var map = {};
+    (options || []).forEach(function (opt) { map[stepKey(opt)] = opt; });
+    return map;
+  }
+  /* 解析「正確步驟」欄：逗號、中文逗號、頓號、分號、空白、箭頭皆可分隔；
+     也接受 ×1000÷60 連寫、× 1000、x1000、/60 等寫法，回傳選項原文或正規化文字 */
+  function parseStepsCell(cell, options) {
+    var map = optionMap(options);
+    var text = toHalfWidth(cell == null ? '' : cell).trim();
+    if (!text) return [];
+    if (map[stepKey(text)]) return [map[stepKey(text)]];
+    /* 千分位逗號先合併，避免 ×1,000 被切開 */
+    var merged = text, prev;
+    do {
+      prev = merged;
+      merged = merged.replace(/([×÷xX*\/])\s*(\d{1,3}),(\d{3})(?!\d)/g, '$1$2$3');
+    } while (merged !== prev);
+    var result = [];
+    function pushToken(tok) {
+      tok = String(tok || '').trim();
+      if (!tok) return;
+      result.push(map[stepKey(tok)] || canonicalStep(tok));
+    }
+    merged.split(/[,，、;；\n\r\t|｜]+/).forEach(function (chunk) {
+      chunk = chunk.trim();
+      if (!chunk) return;
+      if (map[stepKey(chunk)]) { pushToken(chunk); return; }
+      var parts = chunk.split(/(?:\s+|→|->|＞|>)+/).filter(function (p) { return p; });
+      var looksLikeSteps = parts.some(function (p) {
+        return !!map[stepKey(p)] || /^[×÷xX*\/]$/.test(p) ||
+               /^[×÷xX*\/]\s*\d/.test(p) || /^\d+(?:\.\d+)?$/.test(p);
+      });
+      if (parts.length > 1 && looksLikeSteps) {
+        for (var i = 0; i < parts.length; i++) {
+          if (/^[×÷xX*\/]$/.test(parts[i]) && i + 1 < parts.length &&
+              /^\d+(?:\.\d+)?$/.test(parts[i + 1])) {
+            pushToken(parts[i] + parts[i + 1]);
+            i++;
+          } else {
+            pushToken(parts[i]);
+          }
+        }
+        return;
+      }
+      var matches = chunk.match(/[×÷xX*\/]\s*\d+(?:\.\d+)?/g);
+      if (matches && matches.length > 1 &&
+          chunk.replace(/[×÷xX*\/]\s*\d+(?:\.\d+)?/g, '').replace(/[\s→>]/g, '') === '') {
+        matches.forEach(pushToken);
+        return;
+      }
+      pushToken(chunk);
+    });
+    return result;
+  }
+
+  function headerKind(cell) {
+    var t = toHalfWidth(cell).replace(/\s+/g, '').toLowerCase();
+    if (!t) return '';
+    if (t === '題目' || t === '問題' || t === '題目內容' || t === 'question' || t === 'q') return 'q';
+    if (t.indexOf('提示') !== -1 || t.indexOf('解析') !== -1 || t === 'hint') return 'hint';
+    if (t.indexOf('步驟') !== -1 || t === '正確答案' || t === '答案' ||
+        t === 'answer' || t === 'steps' || t === 'step') return 'steps';
+    return '';
+  }
+  /* rows: [{row: 列號, cells: [字串]}] → {questions, errors}
+     第一列（或前幾列內）標題列需含「題目」「正確步驟」，第三欄「提示」可省略；
+     沒有標題列時，預設 A 欄題目、B 欄正確步驟、C 欄提示。 */
+  function rowsToQuestions(rows, options) {
+    var errors = [], questions = [];
+    var clean = (rows || []).map(function (r) {
+      return { row: r.row, cells: (r.cells || []).map(function (c) {
+        return String(c == null ? '' : c).trim();
+      }) };
+    }).filter(function (r) {
+      return r.cells.some(function (c) { return c !== ''; });
+    });
+    if (!clean.length) {
+      return { questions: [], errors: ['檔案裡沒有任何內容，請確認第一列是「題目」「正確步驟」標題，之後每列一題。'] };
+    }
+    var headerIdx = -1, qCol = 0, stepsCol = 1, hintCol = 2, extraStepCols = [];
+    for (var i = 0; i < Math.min(clean.length, 10); i++) {
+      var kinds = clean[i].cells.map(headerKind);
+      if (kinds.indexOf('q') !== -1 && kinds.indexOf('steps') !== -1) { headerIdx = i; break; }
+    }
+    if (headerIdx === -1) {
+      var firstKinds = clean[0].cells.map(headerKind);
+      if (firstKinds.indexOf('q') !== -1 || firstKinds.indexOf('steps') !== -1) {
+        return { questions: [], errors: ['第 ' + clean[0].row + ' 列標題不完整：第一列要有「題目」和「正確步驟」兩欄（第三欄「提示」可省略）。'] };
+      }
+    } else {
+      var hk = clean[headerIdx].cells.map(headerKind);
+      qCol = hk.indexOf('q');
+      stepsCol = hk.indexOf('steps');
+      hintCol = hk.indexOf('hint');
+      hk.forEach(function (k, idx) {
+        if (k === 'steps' && idx !== stepsCol) extraStepCols.push(idx);
+      });
+    }
+    var dataRows = headerIdx === -1 ? clean : clean.slice(headerIdx + 1);
+    if (dataRows.length > 500) {
+      errors.push('題目太多了（' + dataRows.length + ' 列），最多匯入 500 題。');
+      dataRows = dataRows.slice(0, 500);
+    }
+    var optSet = {};
+    (options || []).forEach(function (o) { optSet[o] = true; });
+    dataRows.forEach(function (r) {
+      var q = r.cells[qCol] || '';
+      var stepsCells = [r.cells[stepsCol] || ''];
+      extraStepCols.forEach(function (c) { stepsCells.push(r.cells[c] || ''); });
+      var hint = hintCol >= 0 ? (r.cells[hintCol] || '') : '';
+      if (headerIdx === -1) {
+        /* 無標題列：C 欄以後若整欄都是選項步驟，視為多出來的步驟欄，否則當提示 */
+        for (var c = 2; c < r.cells.length; c++) {
+          var v = r.cells[c];
+          if (!v) continue;
+          var parsed = parseStepsCell(v, options);
+          if (parsed.length && parsed.every(function (s) { return optSet[s]; })) {
+            stepsCells.push(v);
+          } else if (!hint) hint = v;
+          else hint += ' ' + v;
+        }
+      }
+      if (headerKind(q) === 'q' && headerKind(r.cells[stepsCol] || '') === 'steps') return;
+      var label = '第 ' + r.row + ' 列';
+      if (!q) {
+        errors.push(label + '：題目是空白的，請填題目或刪掉這一列。');
+        return;
+      }
+      if (q.length > 200) {
+        errors.push(label + '：題目太長了（' + q.length + ' 字），請縮短到 200 字以內。');
+        return;
+      }
+      var steps = [];
+      stepsCells.forEach(function (cell) {
+        steps = steps.concat(parseStepsCell(cell, options));
+      });
+      if (!steps.length) {
+        errors.push(label + '（' + q + '）：正確步驟是空白的，請填如 ×1000,÷60。');
+        return;
+      }
+      if (steps.length > 6) {
+        errors.push(label + '（' + q + '）：正確步驟有 ' + steps.length + ' 個，最多 6 個。');
+        return;
+      }
+      var bad = steps.filter(function (s) { return !optSet[s]; });
+      if (bad.length) {
+        errors.push(label + '（' + q + '）：步驟「' + bad.join('、') + '」不在目前的選項裡' +
+          '（目前選項：' + (options || []).join('、') + '），請修正 Excel，或先在設定第 3 區新增這個選項。');
+        return;
+      }
+      questions.push({ q: q, steps: steps, hint: hint });
+    });
+    if (!questions.length && !errors.length) {
+      errors.push('沒有讀到任何題目，請確認標題列下方每列都有一題。');
+    }
+    return { questions: questions, errors: errors };
+  }
+  function sheetScore(rows) {
+    for (var i = 0; i < Math.min((rows || []).length, 10); i++) {
+      var kinds = (rows[i].cells || []).map(headerKind);
+      if (kinds.indexOf('q') !== -1 && kinds.indexOf('steps') !== -1) return 2;
+      if (kinds.indexOf('q') !== -1 || kinds.indexOf('steps') !== -1) return 1;
+    }
+    return 0;
+  }
+  function pickSheet(sheets) {
+    var best = null, bestScore = -1;
+    (sheets || []).forEach(function (rows) {
+      var s = sheetScore(rows);
+      if (s > bestScore) { bestScore = s; best = rows; }
+    });
+    return best || [];
+  }
+
+  /* ---------- 小型 XML 解析（OOXML／SpreadsheetML 用） ---------- */
+  function decodeEntities(s) {
+    return String(s).replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, function (m, e) {
+      if (e === 'amp') return '&';
+      if (e === 'lt') return '<';
+      if (e === 'gt') return '>';
+      if (e === 'quot') return '"';
+      if (e === 'apos') return "'";
+      var code = e.charAt(1) === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return isFinite(code) ? String.fromCharCode(code) : m;
+    });
+  }
+  function parseXml(text) {
+    var root = { name: '#root', local: '#root', attrs: {}, children: [], text: '' };
+    var stack = [root], i = 0, n = text.length;
+    function addText(t) {
+      if (t) stack[stack.length - 1].text += decodeEntities(t);
+    }
+    while (i < n) {
+      var lt = text.indexOf('<', i);
+      if (lt === -1) { addText(text.slice(i)); break; }
+      if (lt > i) addText(text.slice(i, lt));
+      if (text.substr(lt, 4) === '<!--') {
+        var endComment = text.indexOf('-->', lt + 4);
+        i = endComment === -1 ? n : endComment + 3;
+      } else if (text.substr(lt, 9) === '<![CDATA[') {
+        var endCdata = text.indexOf(']]>', lt + 9);
+        stack[stack.length - 1].text += text.slice(lt + 9, endCdata === -1 ? n : endCdata);
+        i = endCdata === -1 ? n : endCdata + 3;
+      } else if (text.substr(lt, 2) === '<?' || text.substr(lt, 2) === '<!') {
+        var endPi = text.indexOf('>', lt + 2);
+        i = endPi === -1 ? n : endPi + 1;
+      } else if (text.substr(lt, 2) === '</') {
+        var endClose = text.indexOf('>', lt + 2);
+        if (endClose === -1) break;
+        var closeName = text.slice(lt + 2, endClose).trim();
+        for (var k = stack.length - 1; k > 0; k--) {
+          if (stack[k].name === closeName) { stack.length = k; break; }
+        }
+        i = endClose + 1;
+      } else {
+        var j = lt + 1, quote = '';
+        while (j < n) {
+          var ch = text.charAt(j);
+          if (quote) { if (ch === quote) quote = ''; }
+          else if (ch === '"' || ch === "'") quote = ch;
+          else if (ch === '>') break;
+          j++;
+        }
+        var inside = text.slice(lt + 1, j);
+        var selfClose = /\/\s*$/.test(inside);
+        if (selfClose) inside = inside.replace(/\/\s*$/, '');
+        var nameMatch = inside.match(/^\s*([^\s\/>]+)/);
+        if (nameMatch) {
+          var node = {
+            name: nameMatch[1],
+            local: nameMatch[1].split(':').pop(),
+            attrs: {}, children: [], text: ''
+          };
+          var attrRe = /([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
+          var rest = inside.slice(nameMatch[0].length), am;
+          while ((am = attrRe.exec(rest)) !== null) {
+            node.attrs[am[1]] = decodeEntities(am[2] != null ? am[2] : (am[3] != null ? am[3] : ''));
+          }
+          stack[stack.length - 1].children.push(node);
+          if (!selfClose) stack.push(node);
+        }
+        i = j + 1;
+      }
+    }
+    return root.children[0] || root;
+  }
+  function xmlChildren(node, local) {
+    return (node ? node.children : []).filter(function (c) { return c.local === local; });
+  }
+  function xmlChild(node, local) {
+    var list = xmlChildren(node, local);
+    return list.length ? list[0] : null;
+  }
+  function xmlFindAll(node, local, out) {
+    out = out || [];
+    if (!node) return out;
+    node.children.forEach(function (c) {
+      if (c.local === local) out.push(c);
+      xmlFindAll(c, local, out);
+    });
+    return out;
+  }
+  function xmlAttr(node, name) {
+    if (!node) return '';
+    if (node.attrs[name] != null) return node.attrs[name];
+    for (var key in node.attrs) {
+      if (key.split(':').pop() === name) return node.attrs[key];
+    }
+    return '';
+  }
+  function xmlText(node) {
+    if (!node) return '';
+    var t = node.text || '';
+    node.children.forEach(function (c) {
+      if (c.local !== 'rPh') t += xmlText(c);
+    });
+    return t;
+  }
+
+  /* ---------- ZIP（.xlsx）讀取 ---------- */
+  function u16(bytes, off) { return bytes[off] | (bytes[off + 1] << 8); }
+  function u32(bytes, off) {
+    return (bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16) | (bytes[off + 3] << 24)) >>> 0;
+  }
+  /* 純 JS DEFLATE 解壓（舊瀏覽器沒有 DecompressionStream 時的備援） */
+  function inflateRawBytes(bytes) {
+    var pos = 0, bitBuf = 0, bitLen = 0;
+    function bits(n) {
+      while (bitLen < n) {
+        if (pos >= bytes.length) throw new Error('deflate-eof');
+        bitBuf |= bytes[pos++] << bitLen;
+        bitLen += 8;
+      }
+      var value = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n;
+      bitLen -= n;
+      return value;
+    }
+    function buildHuffman(lengths) {
+      var maxLen = 0, counts = [], i;
+      lengths.forEach(function (len) {
+        if (len > maxLen) maxLen = len;
+        counts[len] = (counts[len] || 0) + 1;
+      });
+      counts[0] = 0;
+      var offsets = [], code = 0;
+      for (i = 1; i <= maxLen; i++) {
+        code = (code + (counts[i - 1] || 0)) << 1;
+        offsets[i] = code;
+      }
+      var symbols = {};
+      lengths.forEach(function (len, symbol) {
+        if (len) {
+          symbols[len + ':' + offsets[len]] = symbol;
+          offsets[len]++;
+        }
+      });
+      return { maxLen: maxLen, symbols: symbols };
+    }
+    function decode(huff) {
+      var code = 0;
+      for (var len = 1; len <= huff.maxLen; len++) {
+        code = (code << 1) | bits(1);
+        var symbol = huff.symbols[len + ':' + code];
+        if (symbol != null) return symbol;
+      }
+      throw new Error('deflate-code');
+    }
+    var LENGTH_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+      35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+    var LENGTH_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+      3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    var DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
+      257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    var DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+      7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    var out = [];
+    var finalBlock = false;
+    while (!finalBlock) {
+      finalBlock = bits(1) === 1;
+      var type = bits(2);
+      if (type === 0) {
+        bitBuf = 0; bitLen = 0;
+        if (pos + 4 > bytes.length) throw new Error('deflate-eof');
+        var storedLen = bytes[pos] | (bytes[pos + 1] << 8);
+        pos += 4;
+        for (var s = 0; s < storedLen; s++) {
+          if (pos >= bytes.length) throw new Error('deflate-eof');
+          out.push(bytes[pos++]);
+        }
+        continue;
+      }
+      if (type === 3) throw new Error('deflate-type');
+      var litLengths = [], distLengths = [], i2;
+      if (type === 1) {
+        for (i2 = 0; i2 < 288; i2++) {
+          litLengths.push(i2 < 144 ? 8 : i2 < 256 ? 9 : i2 < 280 ? 7 : 8);
+        }
+        for (i2 = 0; i2 < 32; i2++) distLengths.push(5);
+      } else {
+        var hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        var order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        var codeLengths = new Array(19).fill(0);
+        for (i2 = 0; i2 < hclen; i2++) codeLengths[order[i2]] = bits(3);
+        var codeHuff = buildHuffman(codeLengths);
+        var allLengths = [];
+        while (allLengths.length < hlit + hdist) {
+          var sym = decode(codeHuff);
+          if (sym < 16) {
+            allLengths.push(sym);
+          } else if (sym === 16) {
+            var prevLen = allLengths[allLengths.length - 1];
+            var repeat = 3 + bits(2);
+            if (prevLen == null) throw new Error('deflate-repeat');
+            for (var r = 0; r < repeat; r++) allLengths.push(prevLen);
+          } else if (sym === 17) {
+            var zeros = 3 + bits(3);
+            for (var z = 0; z < zeros; z++) allLengths.push(0);
+          } else {
+            var zeros2 = 11 + bits(7);
+            for (var z2 = 0; z2 < zeros2; z2++) allLengths.push(0);
+          }
+        }
+        litLengths = allLengths.slice(0, hlit);
+        distLengths = allLengths.slice(hlit, hlit + hdist);
+      }
+      var litHuff = buildHuffman(litLengths);
+      var distHuff = buildHuffman(distLengths);
+      while (true) {
+        var symbol = decode(litHuff);
+        if (symbol < 256) {
+          out.push(symbol);
+        } else if (symbol === 256) {
+          break;
+        } else {
+          var lengthIndex = symbol - 257;
+          if (lengthIndex >= LENGTH_BASE.length) throw new Error('deflate-length');
+          var length = LENGTH_BASE[lengthIndex] +
+            (LENGTH_EXTRA[lengthIndex] ? bits(LENGTH_EXTRA[lengthIndex]) : 0);
+          var distSymbol = decode(distHuff);
+          if (distSymbol >= DIST_BASE.length) throw new Error('deflate-distance');
+          var distance = DIST_BASE[distSymbol] +
+            (DIST_EXTRA[distSymbol] ? bits(DIST_EXTRA[distSymbol]) : 0);
+          if (distance > out.length) throw new Error('deflate-distance');
+          var start = out.length - distance;
+          for (var c = 0; c < length; c++) out.push(out[start + c]);
+        }
+        if (out.length > 64 * 1024 * 1024) throw new Error('deflate-too-big');
+      }
+    }
+    return new Uint8Array(out);
+  }
+  function inflateRaw(bytes) {
+    if (typeof DecompressionStream !== 'undefined' && typeof Response !== 'undefined' &&
+        typeof Blob !== 'undefined' && Blob.prototype.stream) {
+      try {
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Response(stream).arrayBuffer()
+          .then(function (buf) { return new Uint8Array(buf); })
+          .catch(function () { return inflateRawBytes(bytes); });
+      } catch (e) { /* 改用純 JS 解壓 */ }
+    }
+    try {
+      return Promise.resolve(inflateRawBytes(bytes));
+    } catch (e) {
+      return Promise.reject(new Error('這個 .xlsx 檔案損壞了，解不開內容，請用 Excel 重新另存再匯入。'));
+    }
+  }
+  function unzipEntries(bytes) {
+    var eocd = -1;
+    for (var i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65536); i--) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+        eocd = i; break;
+      }
+    }
+    if (eocd === -1) throw new Error('這個 .xlsx 檔案讀不出來（找不到 ZIP 目錄），請確認檔案沒有損壞。');
+    var count = u16(bytes, eocd + 10);
+    var pos = u32(bytes, eocd + 16);
+    var entries = {};
+    var decoder = new TextDecoder('utf-8');
+    for (var n = 0; n < count; n++) {
+      if (u32(bytes, pos) !== 0x02014b50) break;
+      var flags = u16(bytes, pos + 8);
+      var method = u16(bytes, pos + 10);
+      var compSize = u32(bytes, pos + 20);
+      var nameLen = u16(bytes, pos + 28);
+      var extraLen = u16(bytes, pos + 30);
+      var commentLen = u16(bytes, pos + 32);
+      var localOff = u32(bytes, pos + 42);
+      var name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      if (compSize === 0xffffffff || localOff === 0xffffffff) {
+        throw new Error('這個 .xlsx 太大了，請把題目工作表另存成新的 .xlsx 再匯入。');
+      }
+      if (flags & 1) throw new Error('這個 Excel 檔案有加密，請先取消密碼再匯入。');
+      entries[name] = { method: method, compSize: compSize, localOff: localOff };
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+  }
+  function extractEntry(bytes, entry) {
+    var pos = entry.localOff;
+    if (u32(bytes, pos) !== 0x04034b50) throw new Error('這個 .xlsx 檔案損壞了，請重新另存再匯入。');
+    var nameLen = u16(bytes, pos + 26);
+    var extraLen = u16(bytes, pos + 28);
+    var start = pos + 30 + nameLen + extraLen;
+    var data = bytes.subarray(start, start + entry.compSize);
+    if (entry.method === 0) return Promise.resolve(new Uint8Array(data));
+    if (entry.method === 8) return inflateRaw(data);
+    throw new Error('這個 .xlsx 使用了不支援的壓縮方式，請用 Excel 另存一次再匯入。');
+  }
+  function colIndex(ref) {
+    var m = String(ref || '').match(/^([A-Z]+)/i);
+    if (!m) return -1;
+    var col = 0, letters = m[1].toUpperCase();
+    for (var i = 0; i < letters.length; i++) col = col * 26 + (letters.charCodeAt(i) - 64);
+    return col - 1;
+  }
+  function numberText(v) {
+    var n = parseFloat(v);
+    if (!isFinite(n)) return v;
+    return String(Math.round(n * 1e10) / 1e10);
+  }
+  function parseXlsx(bytes) {
+    var entries = unzipEntries(bytes);
+    var names = Object.keys(entries);
+    function findEntry(suffix) {
+      var lower = suffix.toLowerCase();
+      for (var i = 0; i < names.length; i++) {
+        if (names[i].toLowerCase() === lower || names[i].toLowerCase().slice(-lower.length - 1) === '/' + lower) {
+          return names[i];
+        }
+      }
+      return null;
+    }
+    var workbookName = findEntry('xl/workbook.xml') || findEntry('workbook.xml');
+    if (!workbookName) throw new Error('這個檔案不是 Excel 活頁簿（找不到 workbook），請確認是 .xlsx 檔。');
+    var baseDir = workbookName.slice(0, workbookName.length - 'workbook.xml'.length);
+    var utf8 = new TextDecoder('utf-8');
+    function readXml(name) {
+      if (!name || !entries[name]) return Promise.resolve(null);
+      return extractEntry(bytes, entries[name]).then(function (data) {
+        return parseXml(utf8.decode(data));
+      });
+    }
+    var sharedName = findEntry('xl/sharedStrings.xml');
+    var relsName = entries[baseDir + '_rels/workbook.xml.rels']
+      ? baseDir + '_rels/workbook.xml.rels' : findEntry('workbook.xml.rels');
+    return Promise.all([readXml(workbookName), readXml(relsName), readXml(sharedName)])
+      .then(function (parts) {
+        var workbook = parts[0], rels = parts[1], sharedXml = parts[2];
+        var shared = [];
+        if (sharedXml) {
+          xmlChildren(sharedXml, 'si').forEach(function (si) { shared.push(xmlText(si)); });
+        }
+        var relMap = {};
+        if (rels) {
+          xmlFindAll(rels, 'Relationship').forEach(function (rel) {
+            relMap[xmlAttr(rel, 'Id')] = xmlAttr(rel, 'Target');
+          });
+        }
+        var sheetNodes = xmlFindAll(workbook, 'sheet');
+        var sheetPaths = sheetNodes.map(function (sheet) {
+          var target = relMap[xmlAttr(sheet, 'id')] || '';
+          if (!target) return null;
+          target = target.replace(/^\//, '');
+          if (entries[target]) return target;
+          var joined = (baseDir + target).replace(/[^\/]+\/\.\.\//g, '');
+          return entries[joined] ? joined : target;
+        }).filter(function (p) { return p && entries[p]; });
+        if (!sheetPaths.length) {
+          names.forEach(function (name) {
+            if (/worksheets\/sheet\d+\.xml$/i.test(name)) sheetPaths.push(name);
+          });
+          sheetPaths.sort();
+        }
+        if (!sheetPaths.length) throw new Error('這個 Excel 檔案裡找不到工作表。');
+        return Promise.all(sheetPaths.slice(0, 10).map(function (path) {
+          return readXml(path).then(function (sheetXml) {
+            var rows = [];
+            xmlFindAll(sheetXml, 'row').forEach(function (rowNode, rowIdx) {
+              var rowNum = parseInt(xmlAttr(rowNode, 'r'), 10) || (rowIdx + 1);
+              var cells = [], nextCol = 0;
+              xmlChildren(rowNode, 'c').forEach(function (cell) {
+                var col = colIndex(xmlAttr(cell, 'r'));
+                if (col === -1) col = nextCol;
+                nextCol = col + 1;
+                var type = xmlAttr(cell, 't');
+                var vNode = xmlChild(cell, 'v');
+                var isNode = xmlChild(cell, 'is');
+                var value = '';
+                if (type === 's' && vNode) {
+                  value = shared[parseInt(xmlText(vNode), 10)] || '';
+                } else if (type === 'inlineStr' && isNode) {
+                  value = xmlText(isNode);
+                } else if (vNode) {
+                  value = xmlText(vNode);
+                  if (!type || type === 'n') value = numberText(value);
+                } else if (isNode) {
+                  value = xmlText(isNode);
+                }
+                cells[col] = value;
+              });
+              for (var c = 0; c < cells.length; c++) if (cells[c] == null) cells[c] = '';
+              rows.push({ row: rowNum, cells: cells });
+            });
+            return rows;
+          });
+        })).then(function (sheets) { return pickSheet(sheets); });
+      });
+  }
+
+  /* ---------- CSV／文字 ---------- */
+  function decodeTextBytes(bytes) {
+    if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      return new TextDecoder('utf-8').decode(bytes.subarray(3));
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+      return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    }
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch (e) {
+      try { return new TextDecoder('big5').decode(bytes); }
+      catch (e2) { return new TextDecoder('utf-8').decode(bytes); }
+    }
+  }
+  function parseCsvText(text) {
+    var firstLine = '';
+    var lines = text.split(/\r\n|\r|\n/);
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].trim()) { firstLine = lines[i]; break; }
+    }
+    var counts = { ',': 0, ';': 0, '\t': 0 }, inQ = false;
+    for (var k = 0; k < firstLine.length; k++) {
+      var ch = firstLine.charAt(k);
+      if (ch === '"') inQ = !inQ;
+      else if (!inQ && counts[ch] != null) counts[ch]++;
+    }
+    var delim = ',';
+    if (counts['\t'] > counts[delim]) delim = '\t';
+    if (counts[';'] > counts[delim]) delim = ';';
+    var rows = [], row = [], field = '', quoted = false, lineNo = 1, rowStart = 1;
+    function endField() { row.push(field); field = ''; }
+    function endRow() { endField(); rows.push({ row: rowStart, cells: row }); row = []; }
+    for (var p = 0; p < text.length; p++) {
+      var c = text.charAt(p);
+      if (quoted) {
+        if (c === '"') {
+          if (text.charAt(p + 1) === '"') { field += '"'; p++; }
+          else quoted = false;
+        } else {
+          if (c === '\n') lineNo++;
+          field += c;
+        }
+      } else if (c === '"' && field === '') {
+        quoted = true;
+      } else if (c === delim) {
+        endField();
+      } else if (c === '\r' || c === '\n') {
+        if (c === '\r' && text.charAt(p + 1) === '\n') p++;
+        endRow();
+        lineNo++;
+        rowStart = lineNo;
+      } else {
+        field += c;
+      }
+    }
+    if (field !== '' || row.length) endRow();
+    return rows;
+  }
+
+  /* ---------- SpreadsheetML／HTML 表格（常見的 .xls 另存格式） ---------- */
+  function parseSpreadsheetMl(text) {
+    var root = parseXml(text);
+    var worksheets = xmlFindAll(root, 'Worksheet');
+    if (!worksheets.length) worksheets = [root];
+    var sheets = worksheets.map(function (ws) {
+      var rows = [];
+      xmlFindAll(ws, 'Row').forEach(function (rowNode, rowIdx) {
+        var rowNum = parseInt(xmlAttr(rowNode, 'Index'), 10) || (rowIdx + 1);
+        var cells = [], nextCol = 0;
+        xmlChildren(rowNode, 'Cell').forEach(function (cell) {
+          var idx = parseInt(xmlAttr(cell, 'Index'), 10);
+          var col = idx ? idx - 1 : nextCol;
+          nextCol = col + 1;
+          var data = xmlChild(cell, 'Data');
+          cells[col] = data ? xmlText(data) : '';
+        });
+        for (var c = 0; c < cells.length; c++) if (cells[c] == null) cells[c] = '';
+        rows.push({ row: rowNum, cells: cells });
+      });
+      return rows;
+    });
+    return pickSheet(sheets);
+  }
+  function stripTags(html) {
+    return decodeEntities(String(html)
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, ''))
+      .replace(/\u00a0/g, ' ').trim();
+  }
+  function parseHtmlTables(text) {
+    var tables = text.match(/<table[\s\S]*?<\/table>/gi) || [text];
+    var sheets = tables.map(function (table) {
+      var rows = [];
+      var trs = table.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+      trs.forEach(function (tr, rowIdx) {
+        var cells = [];
+        var tds = tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || [];
+        tds.forEach(function (td) {
+          cells.push(stripTags(td.replace(/^<t[dh][^>]*>/i, '').replace(/<\/t[dh]>$/i, '')));
+        });
+        rows.push({ row: rowIdx + 1, cells: cells });
+      });
+      return rows;
+    });
+    return pickSheet(sheets);
+  }
+
+  /* ---------- 舊版 .xls（OLE 複合檔案 + BIFF8） ---------- */
+  function parseBiff(bytes) {
+    var sectorSize = 1 << u16(bytes, 30);
+    var miniSectorSize = 1 << u16(bytes, 32);
+    var firstDir = u32(bytes, 48);
+    var miniCutoff = u32(bytes, 56);
+    var firstMiniFat = u32(bytes, 60);
+    var firstDifat = u32(bytes, 68);
+    function sector(sid) {
+      var off = 512 + sid * sectorSize;
+      return bytes.subarray(off, off + sectorSize);
+    }
+    var fatSectorIds = [];
+    for (var i = 0; i < 109; i++) {
+      var id = u32(bytes, 76 + i * 4);
+      if (id < 0xfffffffa) fatSectorIds.push(id);
+    }
+    var difat = firstDifat, guard = 0;
+    while (difat < 0xfffffffa && guard++ < 100) {
+      var ds = sector(difat);
+      var perSector = sectorSize / 4 - 1;
+      for (var d = 0; d < perSector; d++) {
+        var fid = u32(ds, d * 4);
+        if (fid < 0xfffffffa) fatSectorIds.push(fid);
+      }
+      difat = u32(ds, sectorSize - 4);
+    }
+    var fat = [];
+    fatSectorIds.forEach(function (sid) {
+      var s = sector(sid);
+      for (var o = 0; o + 4 <= s.length; o += 4) fat.push(u32(s, o));
+    });
+    function chainBytes(start, table, readChunk) {
+      var chunks = [], sid = start, seen = {}, total = 0;
+      while (sid < 0xfffffffa && !seen[sid] && total < 64 * 1024 * 1024) {
+        seen[sid] = true;
+        var chunk = readChunk(sid);
+        chunks.push(chunk);
+        total += chunk.length;
+        sid = table[sid];
+        if (sid == null) break;
+      }
+      var out = new Uint8Array(total), pos = 0;
+      chunks.forEach(function (chunk) { out.set(chunk, pos); pos += chunk.length; });
+      return out;
+    }
+    var dirBytes = chainBytes(firstDir, fat, sector);
+    var rootEntry = null, bookEntry = null;
+    for (var e = 0; e + 128 <= dirBytes.length; e += 128) {
+      var nameLen = u16(dirBytes, e + 64);
+      if (nameLen < 2) continue;
+      var name = '';
+      for (var nc = 0; nc + 2 < nameLen; nc += 2) {
+        name += String.fromCharCode(u16(dirBytes, e + nc));
+      }
+      var entry = {
+        name: name, type: dirBytes[e + 66],
+        start: u32(dirBytes, e + 116),
+        size: u32(dirBytes, e + 120)
+      };
+      if (entry.type === 5) rootEntry = entry;
+      if (entry.type === 2 && (name === 'Workbook' || name === 'Book')) bookEntry = entry;
+    }
+    if (!bookEntry) throw new Error('這個 .xls 檔案裡找不到活頁簿，請用 Excel 另存為 .xlsx 再匯入。');
+    var book;
+    if (bookEntry.size < miniCutoff && rootEntry && firstMiniFat < 0xfffffffa) {
+      var miniStream = chainBytes(rootEntry.start, fat, sector).subarray(0, rootEntry.size);
+      var miniFatBytes = chainBytes(firstMiniFat, fat, sector);
+      var miniFat = [];
+      for (var mf = 0; mf + 4 <= miniFatBytes.length; mf += 4) miniFat.push(u32(miniFatBytes, mf));
+      book = chainBytes(bookEntry.start, miniFat, function (sid) {
+        return miniStream.subarray(sid * miniSectorSize, (sid + 1) * miniSectorSize);
+      }).subarray(0, bookEntry.size);
+    } else {
+      book = chainBytes(bookEntry.start, fat, sector).subarray(0, bookEntry.size);
+    }
+    return parseBiffStream(book);
+  }
+  function parseBiffStream(book) {
+    var records = [], pos = 0;
+    while (pos + 4 <= book.length) {
+      var type = u16(book, pos), len = u16(book, pos + 2);
+      if (pos + 4 + len > book.length) break;
+      records.push({ type: type, data: book.subarray(pos + 4, pos + 4 + len), offset: pos });
+      pos += 4 + len;
+    }
+    var codepage = 950, sst = [], sheetsMeta = [];
+    records.forEach(function (rec, idx) {
+      if (rec.type === 0x0042 && rec.data.length >= 2) codepage = u16(rec.data, 0);
+      if (rec.type === 0x0085 && rec.data.length >= 8) {
+        var cch = rec.data[6], grbit = rec.data[7], name = '', p = 8;
+        for (var i = 0; i < cch && p < rec.data.length; i++) {
+          if (grbit & 1) { name += String.fromCharCode(u16(rec.data, p)); p += 2; }
+          else { name += String.fromCharCode(rec.data[p]); p += 1; }
+        }
+        sheetsMeta.push({ offset: u32(rec.data, 0), name: name });
+      }
+      if (rec.type === 0x00fc) {
+        var segments = [rec.data];
+        for (var j = idx + 1; j < records.length && records[j].type === 0x003c; j++) {
+          segments.push(records[j].data);
+        }
+        sst = parseSst(segments);
+      }
+    });
+    function decodeLabelBytes(data) {
+      var enc = codepage === 936 ? 'gbk' : codepage === 932 ? 'shift_jis' : 'big5';
+      try { return new TextDecoder(enc).decode(data); }
+      catch (err) { return new TextDecoder('utf-8').decode(data); }
+    }
+    function rkValue(rk) {
+      var value;
+      if (rk & 2) {
+        value = (rk >> 2);
+      } else {
+        var buf = new ArrayBuffer(8), view = new DataView(buf);
+        view.setUint32(4, rk & 0xfffffffc, true);
+        value = view.getFloat64(0, true);
+      }
+      if (rk & 1) value /= 100;
+      return numberText(String(value));
+    }
+    function parseSheetRange(start, end) {
+      var cellMap = {}, maxRow = -1, lastFormulaCell = null;
+      records.forEach(function (rec) {
+        if (rec.offset < start || rec.offset >= end) return;
+        var d = rec.data;
+        function setCell(row, col, value) {
+          if (!cellMap[row]) cellMap[row] = [];
+          cellMap[row][col] = value;
+          if (row > maxRow) maxRow = row;
+        }
+        if (rec.type === 0x00fd && d.length >= 10) {
+          setCell(u16(d, 0), u16(d, 2), sst[u32(d, 6)] || '');
+        } else if (rec.type === 0x0204 && d.length >= 8) {
+          var cch2 = u16(d, 6), value = '';
+          if (d.length >= 9 + cch2 * 2 && (d[8] & 1)) {
+            for (var i2 = 0; i2 < cch2; i2++) value += String.fromCharCode(u16(d, 9 + i2 * 2));
+          } else if (d.length >= 9 + cch2 && d.length < 8 + cch2 + 1 + 1) {
+            for (var i3 = 0; i3 < cch2; i3++) value += String.fromCharCode(d[9 + i3]);
+          } else if (d.length >= 9 + cch2 && (d[8] === 0 || d[8] === 1)) {
+            for (var i4 = 0; i4 < cch2; i4++) value += String.fromCharCode(d[9 + i4]);
+          } else {
+            value = decodeLabelBytes(d.subarray(8, 8 + cch2));
+          }
+          setCell(u16(d, 0), u16(d, 2), value);
+        } else if (rec.type === 0x0203 && d.length >= 14) {
+          var view2 = new DataView(d.buffer, d.byteOffset + 6, 8);
+          setCell(u16(d, 0), u16(d, 2), numberText(String(view2.getFloat64(0, true))));
+        } else if (rec.type === 0x027e && d.length >= 10) {
+          setCell(u16(d, 0), u16(d, 2), rkValue(u32(d, 6)));
+        } else if (rec.type === 0x00bd && d.length >= 6) {
+          var row = u16(d, 0), colFirst = u16(d, 2);
+          var count = (d.length - 6) / 6;
+          for (var m = 0; m < count; m++) {
+            setCell(row, colFirst + m, rkValue(u32(d, 6 + m * 6)));
+          }
+        } else if (rec.type === 0x0205 && d.length >= 8) {
+          setCell(u16(d, 0), u16(d, 2), d[6] ? 'TRUE' : 'FALSE');
+        } else if (rec.type === 0x0006 && d.length >= 14) {
+          var r0 = u16(d, 0), c0 = u16(d, 2);
+          if (d[12] === 0xff && d[13] === 0xff) {
+            if (d[6] === 0) lastFormulaCell = { row: r0, col: c0 };
+            else setCell(r0, c0, d[6] === 1 ? (d[8] ? 'TRUE' : 'FALSE') : '');
+          } else {
+            var view3 = new DataView(d.buffer, d.byteOffset + 6, 8);
+            setCell(r0, c0, numberText(String(view3.getFloat64(0, true))));
+          }
+        } else if (rec.type === 0x0207 && d.length >= 3 && lastFormulaCell) {
+          var cch3 = u16(d, 0), str = '';
+          if (d[2] & 1) {
+            for (var i5 = 0; i5 < cch3 && 3 + i5 * 2 + 1 < d.length; i5++) {
+              str += String.fromCharCode(u16(d, 3 + i5 * 2));
+            }
+          } else {
+            for (var i6 = 0; i6 < cch3 && 3 + i6 < d.length; i6++) {
+              str += String.fromCharCode(d[3 + i6]);
+            }
+          }
+          setCell(lastFormulaCell.row, lastFormulaCell.col, str);
+          lastFormulaCell = null;
+        }
+      });
+      var rows = [];
+      for (var r = 0; r <= maxRow; r++) {
+        var cells = cellMap[r] || [];
+        for (var c = 0; c < cells.length; c++) if (cells[c] == null) cells[c] = '';
+        rows.push({ row: r + 1, cells: cells });
+      }
+      return rows;
+    }
+    if (!sheetsMeta.length) return parseSheetRange(0, book.length);
+    sheetsMeta.sort(function (a, b) { return a.offset - b.offset; });
+    var sheets = sheetsMeta.map(function (meta, idx) {
+      var end = idx + 1 < sheetsMeta.length ? sheetsMeta[idx + 1].offset : book.length;
+      return parseSheetRange(meta.offset, end);
+    });
+    return pickSheet(sheets);
+  }
+  function parseSst(segments) {
+    var seg = 0, pos = 0;
+    function atEnd() {
+      while (seg < segments.length && pos >= segments[seg].length) { seg++; pos = 0; }
+      return seg >= segments.length;
+    }
+    function readByte() {
+      if (atEnd()) throw new Error('sst-eof');
+      return segments[seg][pos++];
+    }
+    function readU16() { return readByte() | (readByte() << 8); }
+    function readU32() {
+      return (readByte() | (readByte() << 8) | (readByte() << 16) | (readByte() << 24)) >>> 0;
+    }
+    function skipBytes(n) { for (var i = 0; i < n; i++) readByte(); }
+    var total = readU32(), unique = readU32();
+    var strings = [];
+    for (var s = 0; s < unique; s++) {
+      var cch = readU16();
+      var grbit = readByte();
+      var unicode = (grbit & 1) !== 0;
+      var richRuns = (grbit & 0x08) ? readU16() : 0;
+      var extSize = (grbit & 0x04) ? readU32() : 0;
+      var chars = [];
+      function charByte() {
+        if (pos >= segments[seg].length) {
+          seg++; pos = 0;
+          if (seg >= segments.length) throw new Error('sst-eof');
+          unicode = (segments[seg][pos++] & 1) !== 0;
+        }
+        return segments[seg][pos++];
+      }
+      for (var i = 0; i < cch; i++) {
+        if (unicode) {
+          var lo = charByte();
+          var hi = charByte();
+          chars.push(String.fromCharCode(lo | (hi << 8)));
+        } else {
+          chars.push(String.fromCharCode(charByte()));
+        }
+      }
+      if (richRuns) skipBytes(richRuns * 4);
+      if (extSize) skipBytes(extSize);
+      strings.push(chars.join(''));
+    }
+    return strings;
+  }
+
+  /* ---------- 依檔案內容自動判斷格式 ---------- */
+  function parseFileData(arrayBuffer, filename) {
+    var bytes = new Uint8Array(arrayBuffer);
+    var name = String(filename || '').toLowerCase();
+    if (bytes.length > 10 * 1024 * 1024) {
+      return Promise.reject(new Error('檔案太大了（超過 10MB），請只保留題目工作表再匯入。'));
+    }
+    if (!bytes.length) return Promise.reject(new Error('這個檔案是空的。'));
+    try {
+      if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+        return parseXlsx(bytes).then(function (rows) { return { rows: rows, format: 'Excel (.xlsx)' }; });
+      }
+      if (bytes.length >= 8 && bytes[0] === 0xd0 && bytes[1] === 0xcf &&
+          bytes[2] === 0x11 && bytes[3] === 0xe0) {
+        return Promise.resolve({ rows: parseBiff(bytes), format: 'Excel (.xls)' });
+      }
+      var text = decodeTextBytes(bytes);
+      var trimmed = text.replace(/^\ufeff/, '').trim();
+      if (/^<\?xml/i.test(trimmed) && /Workbook|Worksheet/i.test(trimmed.slice(0, 4000))) {
+        return Promise.resolve({ rows: parseSpreadsheetMl(text), format: 'Excel (.xls)' });
+      }
+      if (/<table[\s>]/i.test(trimmed)) {
+        return Promise.resolve({ rows: parseHtmlTables(text), format: 'Excel (.xls)' });
+      }
+      if (/\.xlsx$/.test(name)) {
+        return Promise.reject(new Error('這個 .xlsx 檔案讀不出來，請確認它是用 Excel 另存的 .xlsx，或改存 .csv 再匯入。'));
+      }
+      return Promise.resolve({ rows: parseCsvText(text), format: 'CSV' });
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  /* ---------- 產生 .xlsx（範本／匯出） ---------- */
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) {
+      crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function zipStore(entries) {
+    var encoder = new TextEncoder();
+    var now = new Date();
+    var dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) |
+                  ((Math.floor(now.getSeconds() / 2)) & 31);
+    var dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) |
+                  (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    var chunks = [], central = [], offset = 0;
+    entries.forEach(function (entry) {
+      var nameBytes = encoder.encode(entry.name);
+      var data = encoder.encode(entry.text);
+      var crc = crc32(data);
+      var local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true);
+      local.setUint16(8, 0, true);
+      local.setUint16(10, dosTime, true);
+      local.setUint16(12, dosDate, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, data.length, true);
+      local.setUint32(22, data.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      local.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+      var cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true);
+      cen.setUint16(4, 20, true);
+      cen.setUint16(6, 20, true);
+      cen.setUint16(8, 0x0800, true);
+      cen.setUint16(10, 0, true);
+      cen.setUint16(12, dosTime, true);
+      cen.setUint16(14, dosDate, true);
+      cen.setUint32(16, crc, true);
+      cen.setUint32(20, data.length, true);
+      cen.setUint32(24, data.length, true);
+      cen.setUint16(28, nameBytes.length, true);
+      cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    });
+    var centralSize = central.reduce(function (sum, c) { return sum + c.length; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, entries.length, true);
+    end.setUint16(10, entries.length, true);
+    end.setUint32(12, centralSize, true);
+    end.setUint32(16, offset, true);
+    var all = chunks.concat(central, [new Uint8Array(end.buffer)]);
+    var totalLen = all.reduce(function (sum, c) { return sum + c.length; }, 0);
+    var out = new Uint8Array(totalLen), pos = 0;
+    all.forEach(function (c) { out.set(c, pos); pos += c.length; });
+    return out;
+  }
+  function xmlEscape(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function colLetters(col) {
+    var s = '', n = col + 1;
+    while (n > 0) {
+      var rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+  function sheetXml(rows, colWidths, freezeTop) {
+    var maxCol = colWidths.length;
+    var dimension = 'A1:' + colLetters(maxCol - 1) + Math.max(1, rows.length);
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<dimension ref="' + dimension + '"/>';
+    if (freezeTop) {
+      xml += '<sheetViews><sheetView workbookViewId="0">' +
+        '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
+        '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>';
+    }
+    xml += '<sheetFormatPr defaultRowHeight="18"/><cols>';
+    colWidths.forEach(function (w, i) {
+      xml += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    });
+    xml += '</cols><sheetData>';
+    rows.forEach(function (row, r) {
+      xml += '<row r="' + (r + 1) + '"' + (row.height ? ' ht="' + row.height + '" customHeight="1"' : '') + '>';
+      row.cells.forEach(function (cell, c) {
+        var ref = colLetters(c) + (r + 1);
+        var style = cell.style != null ? ' s="' + cell.style + '"' : '';
+        xml += '<c r="' + ref + '"' + style + ' t="inlineStr"><is><t xml:space="preserve">' +
+          xmlEscape(cell.text) + '</t></is></c>';
+      });
+      xml += '</row>';
+    });
+    xml += '</sheetData>';
+    if (freezeTop && rows.length > 1) {
+      xml += '<autoFilter ref="A1:' + colLetters(maxCol - 1) + rows.length + '"/>';
+    }
+    xml += '</worksheet>';
+    return xml;
+  }
+  function buildXlsxBytes(questions, includeHelp) {
+    var rows = [{
+      height: 24,
+      cells: [
+        { text: '題目', style: 1 },
+        { text: '正確步驟', style: 1 },
+        { text: '提示（可省略）', style: 1 }
+      ]
+    }];
+    (questions || []).forEach(function (q) {
+      rows.push({
+        height: 30,
+        cells: [
+          { text: q.q, style: 2 },
+          { text: (q.steps || []).join(','), style: 3 },
+          { text: q.hint || '', style: 2 }
+        ]
+      });
+    });
+    var helpRows = [
+      '練功房題目 Excel 範本 — 使用說明',
+      '',
+      '1. 請在「題目」工作表編輯：第一列是標題（題目／正確步驟／提示），不要刪除或改名。',
+      '2. 之後每一列是一題：A 欄填題目，B 欄填正確步驟，C 欄提示可以留空。',
+      '3. 正確步驟用逗號分隔，例如：×1000,÷60（也可以寫 x1000,/60，匯入時會自動轉成 × 和 ÷）。',
+      '4. 中文逗號、頓號、空白也可以分隔步驟，例如：×1000，÷60。',
+      '5. 步驟必須是遊戲裡有的選項按鈕（預設：×1000、÷1000、×100、÷100、×60、÷60）。',
+      '6. 編輯完存檔，回到遊戲右上角「⚙ 設定」→「上傳 Excel 匯入」，選擇這個檔案即可。',
+      '7. 也可以另存為 .xls 或 .csv 再匯入；匯入成功會顯示題數並立即開始新遊戲。',
+      '8. 如果某一列格式有問題，遊戲會提示是哪一列，原來的題目不會被改壞。'
+    ].map(function (line, i) {
+      return { height: i === 0 ? 28 : 22, cells: [{ text: line, style: i === 0 ? 4 : 2 }] };
+    });
+    var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="3">' +
+      '<font><sz val="12"/><name val="Microsoft JhengHei"/></font>' +
+      '<font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Microsoft JhengHei"/></font>' +
+      '<font><b/><sz val="16"/><color rgb="FF17456E"/><name val="Microsoft JhengHei"/></font>' +
+      '</fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill>' +
+      '<fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor rgb="FF2E7D32"/></patternFill></fill></fills>' +
+      '<borders count="2"><border/>' +
+      '<border><left style="thin"><color rgb="FFB0BEC5"/></left>' +
+      '<right style="thin"><color rgb="FFB0BEC5"/></right>' +
+      '<top style="thin"><color rgb="FFB0BEC5"/></top>' +
+      '<bottom style="thin"><color rgb="FFB0BEC5"/></bottom></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="5">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+      '</cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+      '</styleSheet>';
+    var sheetDefs = [{ name: '題目', path: 'worksheets/sheet1.xml' }];
+    if (includeHelp) sheetDefs.push({ name: '說明', path: 'worksheets/sheet2.xml' });
+    var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<workbookViews><workbookView activeTab="0"/></workbookViews><sheets>' +
+      sheetDefs.map(function (s, i) {
+        return '<sheet name="' + xmlEscape(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
+      }).join('') +
+      '</sheets></workbook>';
+    var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheetDefs.map(function (s, i) {
+        return '<Relationship Id="rId' + (i + 1) + '" ' +
+          'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" ' +
+          'Target="' + s.path + '"/>';
+      }).join('') +
+      '<Relationship Id="rId' + (sheetDefs.length + 1) + '" ' +
+      'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      sheetDefs.map(function (s) {
+        return '<Override PartName="/xl/' + s.path + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+      }).join('') +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+    var entries = [
+      { name: '[Content_Types].xml', text: contentTypes },
+      { name: '_rels/.rels', text: rootRels },
+      { name: 'xl/workbook.xml', text: workbookXml },
+      { name: 'xl/_rels/workbook.xml.rels', text: workbookRels },
+      { name: 'xl/styles.xml', text: stylesXml },
+      { name: 'xl/worksheets/sheet1.xml', text: sheetXml(rows, [58, 24, 56], true) }
+    ];
+    if (includeHelp) {
+      entries.push({ name: 'xl/worksheets/sheet2.xml', text: sheetXml(helpRows, [118], false) });
+    }
+    return zipStore(entries);
+  }
+
+  return {
+    parseFileData: parseFileData,
+    rowsToQuestions: rowsToQuestions,
+    parseStepsCell: parseStepsCell,
+    buildXlsxBytes: buildXlsxBytes
+  };
+})();
+</script>
 <script>
 (function () {
   'use strict';
@@ -755,13 +2014,21 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function downloadText(filename, text, type) {
-    var blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+  function downloadBlob(filename, blob) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  function downloadText(filename, text, type) {
+    downloadBlob(filename, new Blob([text], { type: type || 'text/plain;charset=utf-8' }));
+  }
+  function downloadXlsx(filename, questions, includeHelp) {
+    var bytes = QuestionExcel.buildXlsxBytes(questions, includeHelp);
+    downloadBlob(filename, new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    }));
   }
 
   /* 連續答對小視窗（不阻擋遊戲，可點關閉或自動消失） */
@@ -1320,17 +2587,14 @@
     $('settingsOverlay').classList.remove('show');
   }
 
-  /* 讀取設定表單；有錯誤時列出並回傳 null */
-  function readSettingsForm() {
+  /* 讀取標題／小抄／選項（不含題目）；有錯誤時列出並回傳 null */
+  function readSettingsBase() {
     var errors = [];
     var title = $('setTitle').value.trim();
     if (!title) errors.push('遊戲標題不能空白。');
     var cheat = $('setCheat').value.trim();
-
-    var optionInputs = $('optionList').querySelectorAll('.option-input');
-    var options = [];
-    var seen = {};
-    optionInputs.forEach(function (input) {
+    var options = [], seen = {};
+    $('optionList').querySelectorAll('.option-input').forEach(function (input) {
       var v = input.value.trim();
       if (!v) return;
       if (seen[v]) errors.push('選項「' + v + '」重複了，請刪掉一個。');
@@ -1339,36 +2603,119 @@
     });
     if (options.length < 2) errors.push('選項至少要有 2 個。');
     if (options.length > 12) errors.push('選項最多 12 個，目前有 ' + options.length + ' 個。');
-
-    var questions = [];
-    var lines = $('setQuestions').value.split(/\r?\n/);
-    lines.forEach(function (line, idx) {
-      var text = line.trim();
-      if (!text || text.charAt(0) === '#') return;
-      var parts = /[|｜]/.test(text) ? text.split(/[|｜]/) : text.split('\t');
-      if (parts.length < 2) {
-        errors.push('第 ' + (idx + 1) + ' 行格式不對，要寫成「題目 | 正確步驟」：' + text);
-        return;
-      }
-      var qText = parts[0].trim();
-      var steps = parts[1].split(/[,，、]/).map(function (s) { return s.trim(); })
-        .filter(function (s) { return s; });
-      var hint = parts.slice(2).join('|').trim();
-      if (!qText) { errors.push('第 ' + (idx + 1) + ' 行題目是空白的。'); return; }
-      if (!steps.length) { errors.push('第 ' + (idx + 1) + ' 行沒有寫正確步驟。'); return; }
-      if (steps.length > 6) { errors.push('第 ' + (idx + 1) + ' 行步驟太多（最多6個）。'); return; }
-      steps.forEach(function (s) {
-        if (!seen[s]) errors.push('第 ' + (idx + 1) + ' 行的步驟「' + s + '」不在選項裡，請先在下面「調整選項按鈕」加上它。');
-      });
-      questions.push({ q: qText, steps: steps, hint: hint });
-    });
-    if (!questions.length) errors.push('至少要有一題。');
-
     if (errors.length) {
       setSettingsMsg('還不能套用，請先修正：\n' + errors.join('\n'), 'error');
       return null;
     }
-    return { title: title, cheat: cheat, options: options, questions: questions };
+    return { title: title, cheat: cheat, options: options };
+  }
+
+  /* 備用文字格式解析：每行「題目 | 正確步驟 | 提示」，
+     步驟寫法與 Excel 相同（x1000、/60、中文逗號、空白分隔皆可） */
+  function parseQuestionsText(text, options) {
+    var errors = [], questions = [];
+    var optSet = {};
+    options.forEach(function (o) { optSet[o] = true; });
+    String(text || '').split(/\r?\n/).forEach(function (line, idx) {
+      var t = line.trim();
+      if (!t || t.charAt(0) === '#') return;
+      var parts = /[|｜]/.test(t) ? t.split(/[|｜]/) : t.split('\t');
+      if (parts.length < 2) {
+        errors.push('第 ' + (idx + 1) + ' 行格式不對，要寫成「題目 | 正確步驟」：' + t);
+        return;
+      }
+      var qText = parts[0].trim();
+      var steps = QuestionExcel.parseStepsCell(parts[1], options);
+      var hint = parts.slice(2).join('|').trim();
+      if (!qText) { errors.push('第 ' + (idx + 1) + ' 行題目是空白的。'); return; }
+      if (!steps.length) { errors.push('第 ' + (idx + 1) + ' 行沒有寫正確步驟。'); return; }
+      if (steps.length > 6) { errors.push('第 ' + (idx + 1) + ' 行步驟太多（最多6個）。'); return; }
+      var bad = steps.filter(function (s) { return !optSet[s]; });
+      if (bad.length) {
+        errors.push('第 ' + (idx + 1) + ' 行的步驟「' + bad.join('、') +
+          '」不在選項裡，請先在下面「調整選項按鈕」加上它。');
+        return;
+      }
+      questions.push({ q: qText, steps: steps, hint: hint });
+    });
+    if (!questions.length && !errors.length) errors.push('至少要有一題。');
+    return { questions: questions, errors: errors };
+  }
+
+  /* 讀取完整設定表單；有錯誤時列出並回傳 null */
+  function readSettingsForm() {
+    var base = readSettingsBase();
+    if (!base) return null;
+    var parsed = parseQuestionsText($('setQuestions').value, base.options);
+    if (parsed.errors.length) {
+      setSettingsMsg('還不能套用，請先修正：\n' + parsed.errors.join('\n'), 'error');
+      return null;
+    }
+    base.questions = parsed.questions;
+    return base;
+  }
+
+  /* 下載範本／匯出用的題目：文字區改過就用改過的（需格式正確），否則用目前題目 */
+  function questionsForExport() {
+    var base = readSettingsBase();
+    if (!base) return null;
+    if ($('setQuestions').value.trim() === questionsToText(config.questions).trim()) {
+      return { base: base, questions: config.questions };
+    }
+    var parsed = parseQuestionsText($('setQuestions').value, base.options);
+    if (parsed.errors.length) {
+      setSettingsMsg('文字區的題目格式有問題，還不能匯出，請先修正：\n' +
+        parsed.errors.join('\n'), 'error');
+      return null;
+    }
+    return { base: base, questions: parsed.questions };
+  }
+
+  function showImportErrors(filename, errors) {
+    var shown = errors.slice(0, 20);
+    var more = errors.length > shown.length
+      ? '\n…還有 ' + (errors.length - shown.length) + ' 個問題，請一併檢查。' : '';
+    setSettingsMsg('匯入失敗：檔案「' + filename + '」有 ' + errors.length +
+      ' 個問題，原來的題目沒有被改動。請修正後再上傳：\n' +
+      shown.join('\n') + more, 'error');
+  }
+
+  /* 上傳 Excel（.xlsx／.xls／.csv）匯入：全部檢查通過才套用，不會弄壞題庫 */
+  function importExcelFile(file) {
+    var base = readSettingsBase();
+    if (!base) return;
+    setSettingsMsg('正在讀取「' + file.name + '」…', 'ok');
+    var readPromise;
+    if (typeof file.arrayBuffer === 'function') {
+      readPromise = file.arrayBuffer();
+    } else {
+      readPromise = new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = function () { reject(new Error('檔案讀取失敗，請再試一次。')); };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+    readPromise.then(function (buf) {
+      return QuestionExcel.parseFileData(buf, file.name);
+    }).then(function (result) {
+      var parsed = QuestionExcel.rowsToQuestions(result.rows, base.options);
+      if (parsed.errors.length) {
+        showImportErrors(file.name, parsed.errors);
+        return;
+      }
+      base.questions = parsed.questions;
+      applyConfig(base, true);
+      $('setQuestions').value = questionsToText(parsed.questions);
+      setSettingsMsg('匯入成功！已從「' + file.name + '」（' + result.format +
+        '）匯入 ' + parsed.questions.length +
+        ' 題，並立即用新題目開始新遊戲。關閉設定就可以開始玩；題目也已存在這台裝置，下次開啟自動套用。', 'ok');
+      showToast('Excel 匯入成功', '成功匯入 ' + parsed.questions.length + ' 題！');
+    }).catch(function (err) {
+      setSettingsMsg('匯入失敗：' + (err && err.message ? err.message :
+        '這個檔案讀不出來，請確認是 .xlsx、.xls 或 .csv 檔。') +
+        '\n原來的題目沒有被改動。', 'error');
+    });
   }
 
   function applyFromSettings() {
@@ -1412,10 +2759,14 @@
       cloneSoundBtn.setAttribute('aria-pressed', 'true');
     }
     ['steps-left', 'picked-left', 'qText-left', 'feedback-left',
-     'winnerSprite', 'optionList', 'setQuestions', 'qrCode'].forEach(function (id) {
+     'winnerSprite', 'optionList', 'setQuestions', 'qrCode', 'settingsMsg'].forEach(function (id) {
       var el = clone.querySelector('#' + id);
       if (el) { if (el.tagName === 'TEXTAREA') el.textContent = ''; else el.innerHTML = ''; }
     });
+    var cloneMsg = clone.querySelector('#settingsMsg');
+    if (cloneMsg) cloneMsg.className = 'settings-msg';
+    var cloneFile = clone.querySelector('#fileInput');
+    if (cloneFile) cloneFile.removeAttribute('value');
     var nameLeft = clone.querySelector('#name-left');
     if (nameLeft) nameLeft.setAttribute('value', '小勇者');
     var titleEl = clone.querySelector('title');
@@ -1768,9 +3119,19 @@
   });
   $('applySettingsBtn').addEventListener('click', applyFromSettings);
   $('importBtn').addEventListener('click', applyFromSettings);
+  $('templateBtn').addEventListener('click', function () {
+    var data = questionsForExport();
+    if (!data) return;
+    downloadXlsx('練功房-題目範本.xlsx', data.questions, true);
+    setSettingsMsg('已下載「練功房-題目範本.xlsx」（含目前 ' + data.questions.length +
+      ' 題，另有「說明」工作表）。用 Excel 改好題目存檔後，再用下方「上傳 Excel 匯入」選擇檔案。', 'ok');
+  });
   $('exportQuestionsBtn').addEventListener('click', function () {
-    downloadText('題目.txt', $('setQuestions').value, 'text/plain;charset=utf-8');
-    setSettingsMsg('已匯出目前題目（題目.txt），格式和匯入相同。', 'ok');
+    var data = questionsForExport();
+    if (!data) return;
+    downloadXlsx('練功房-目前題目.xlsx', data.questions, false);
+    setSettingsMsg('已匯出目前 ' + data.questions.length +
+      ' 題（練功房-目前題目.xlsx），格式和匯入相同，改完可再上傳匯入。', 'ok');
   });
   $('restoreBtn').addEventListener('click', function () {
     applyConfig(deepCopy(DEFAULT_CONFIG), true);
@@ -1780,18 +3141,9 @@
   $('downloadGameBtn').addEventListener('click', downloadNewGame);
   $('fileInput').addEventListener('change', function () {
     var file = $('fileInput').files && $('fileInput').files[0];
+    $('fileInput').value = '';
     if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () {
-      $('setQuestions').value = String(reader.result || '');
-      var count = $('setQuestions').value.split(/\r?\n/)
-        .filter(function (l) { return l.trim() && l.trim().charAt(0) !== '#'; }).length;
-      setSettingsMsg('已載入檔案「' + file.name + '」（約 ' + count + ' 行），確認格式後按「匯入題目並開始新遊戲」。', 'ok');
-    };
-    reader.onerror = function () {
-      setSettingsMsg('檔案讀取失敗，請改用貼上題目文字。', 'error');
-    };
-    reader.readAsText(file, 'utf-8');
+    importExcelFile(file);
   });
 
   /* ================= 音效開關 ================= */
