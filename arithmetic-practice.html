@@ -8,7 +8,7 @@
 <title>四則運算練功房</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { height: 100%; width: 100%; }
   body {
     margin: 0; overflow: hidden;
@@ -84,7 +84,7 @@
   .hp-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
   .right-head .hp-row { flex-direction: row-reverse; }
   .hp-label { font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(24,44,80,.7); font-size: clamp(13px,2vw,17px); }
-  .hp-bar { flex: 1; height: clamp(16px, 3dvh, 28px); background: #3a3049; border: 3px solid #211d2e;
+  .hp-bar { flex: 1; min-width: 0; height: clamp(16px, 3dvh, 28px); background: #3a3049; border: 3px solid #211d2e;
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); overflow: hidden; }
   .hp-fill { height: 100%; width: 100%; background: repeating-linear-gradient(90deg, #43d94f 0 16px, #35b843 16px 20px);
     transition: width .45s steps(8); }
@@ -93,7 +93,8 @@
   .hp-fill.low { background: repeating-linear-gradient(90deg, #ef476f 0 16px, #d63a5f 16px 20px); animation: hpDanger .5s steps(2) infinite; }
   @keyframes hpDanger { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.55); } }
   .hp-num { font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(24,44,80,.7);
-    font-size: clamp(13px,2vw,18px); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    font-size: clamp(13px,2vw,18px); white-space: nowrap; font-variant-numeric: tabular-nums;
+    max-width: 58%; overflow: hidden; }
   .vs-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%) rotate(-4deg); z-index: 4;
     background: #c1272d; color: #ffd23f; border: 4px solid #211d2e; box-shadow: 4px 4px 0 rgba(24,44,80,.45);
     font-weight: 900; font-size: clamp(20px, 3.6vw, 38px); line-height: 1; padding: 5px 14px; letter-spacing: .06em;
@@ -104,7 +105,8 @@
   .fighter-slot { width: min(11vw, 13.5dvh, 124px); position: relative; z-index: 2; }
   .fighter-slot.monster-slot { width: min(15vw, 14.5dvh, 148px); }
   .fighter-sub { font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(24,44,80,.65);
-    font-size: clamp(12px, 2vw, 18px); margin-top: 3px; white-space: nowrap; }
+    font-size: clamp(12px, 2vw, 18px); margin-top: 3px; white-space: nowrap;
+    max-width: 100%; overflow: hidden; }
   .fighter-slot.danger { filter: drop-shadow(0 0 10px rgba(239,71,111,.95)); }
   .fighter-slot.ko { animation: koFall .8s steps(6) forwards; }
   @keyframes koFall { 0% { transform: rotate(0); filter: none; } 100% { transform: translateY(14px) rotate(-72deg); filter: grayscale(.85) brightness(.75); opacity: .85; } }
@@ -130,16 +132,17 @@
     animation: burst .45s steps(5) forwards; }
   @keyframes burst { from { transform: scale(.35) rotate(0); opacity: 1; } to { transform: scale(1.5) rotate(35deg); opacity: 0; } }
   .dmg-float { position: absolute; left: 50%; top: -14%; transform: translateX(-50%); z-index: 7; white-space: nowrap;
-    font-size: clamp(26px, 4.8vw, 48px); font-weight: 900; color: #fff; pointer-events: none;
+    font-size: clamp(22px, 4.2vw, 42px); font-weight: 900; color: #fff; pointer-events: none;
     text-shadow: 3px 3px 0 #c1272d, 6px 6px 0 rgba(42,36,56,.8); animation: floatUp 1.15s steps(10) forwards; }
-  .dmg-float.crit { color: #ffd23f; font-size: clamp(32px, 6vw, 60px); }
+  .dmg-float.crit { color: #ffd23f; font-size: clamp(26px, 5vw, 52px); }
   @keyframes floatUp { from { opacity: 1; margin-top: 8px; } to { opacity: 0; margin-top: -56px; } }
   .ko-float { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 8;
     font-size: clamp(52px, 11vw, 120px); font-weight: 900; color: #ffd23f; pointer-events: none; letter-spacing: .04em;
     text-shadow: 5px 5px 0 #c1272d, 10px 10px 0 rgba(42,36,56,.85); animation: koIn .45s steps(4); }
   @keyframes koIn { from { transform: translate(-50%,-50%) rotate(-6deg) scale(.3); opacity: 0; } to { transform: translate(-50%,-50%) rotate(-6deg) scale(1); opacity: 1; } }
   .dmg-chip { position: absolute; bottom: 6px; z-index: 3; background: rgba(255,253,244,.94);
-    border: 3px solid #2a2438; font-weight: 900; padding: 3px 10px; font-size: clamp(11px,1.7vw,15px); white-space: nowrap; }
+    border: 3px solid #2a2438; font-weight: 900; padding: 3px 10px; font-size: clamp(11px,1.7vw,15px); white-space: nowrap;
+    max-width: 49%; overflow: hidden; }
   .dmg-chip.left { left: 8px; } .dmg-chip.right { right: 8px; }
 
   /* ---- two player panels ---- */
@@ -163,28 +166,32 @@
     background: repeating-linear-gradient(90deg, #ffd23f 0 14px, #f0b429 14px 18px); }
   .player.attacking .energy-fill, .player.continuing .energy-fill {
     background: repeating-linear-gradient(90deg, #43d94f 0 14px, #35b843 14px 18px); }
-  .energy-num { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .energy-num { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap;
+    max-width: 32%; overflow: hidden; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; max-width: 100%; }
   .chip { font-weight: 900; font-size: clamp(12px,1.9vw,17px); white-space: nowrap;
-    background: #fffdf4; border: 3px solid #2a2438; padding: 2px 8px; }
+    background: #fffdf4; border: 3px solid #2a2438; padding: 2px 8px;
+    min-width: 0; max-width: 100%; overflow: hidden; }
   .chip.streak { background: #fff3c4; }
   .chip.atk { background: #ffd9e2; }
   .q-meta { text-align: center; font-weight: 900; color: #8a5a12; letter-spacing: .06em;
     font-size: clamp(11px, 1.7vw, 15px); line-height: 1.2; }
   .q-text { text-align: center; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden;
+    max-width: 100%; min-width: 0;
     font-size: clamp(22px, min(5.6cqw, 5.6dvh), 52px); min-height: 1.35em; padding: 2px 2px; }
   .q-text .blank { color: #c1272d; }
-  .answer-row { display: flex; justify-content: center; align-items: center; gap: 8px;
+  .answer-row { display: flex; justify-content: center; align-items: center; gap: 8px; max-width: 100%; min-width: 0;
     min-height: clamp(38px, 5.6dvh, 56px); }
   .answer-label { font-weight: 900; color: #8a5a12; letter-spacing: .08em;
     font-size: clamp(15px, 2.2vw, 21px); white-space: nowrap; }
-  .answer-box { min-width: clamp(140px, 22vw, 240px); max-width: 62%; text-align: center;
+  .answer-box { flex: 0 1 auto; min-width: min(clamp(140px, 22vw, 240px), 68vw);
+    max-width: min(74%, calc(100% - 58px)); text-align: center;
     padding: 2px 14px; border: 4px solid #211d2e; background: #fffdf4; font-weight: 900;
     font-size: clamp(26px, min(6cqw, 5dvh), 44px); line-height: 1.25;
     letter-spacing: .06em; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap;
     box-shadow: inset 0 0 0 3px #fbe3ae; color: #17456e; }
   .answer-box.empty { color: #b08d3e; }
-  .feedback { text-align: center; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere;
+  .feedback { text-align: center; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; max-width: 100%; min-width: 0;
     font-size: clamp(13.5px, 2.1vw, 21px); min-height: 1.6em; display: grid; place-items: center; padding: 0 4px; }
   .feedback.good { color: #1e7d32; } .feedback.bad { color: #c1272d; }
   .shake { animation: shake .35s steps(2) 2; }
@@ -193,41 +200,47 @@
     font-weight: 900; font-size: clamp(12px,1.8vw,16px); color: #8a1c3a; }
   .player.continuing .attack-bar { display: flex; }
   .attack-bar button { border: 4px solid #211d2e; background: #ef476f; color: #fff; font-weight: 900;
-    padding: 7px 20px; font-size: clamp(16px,2.6vw,24px); box-shadow: 0 5px 0 #211d2e;
+    padding: 7px 20px; font-size: clamp(14px,2.6vw,24px); box-shadow: 0 5px 0 #211d2e;
+    max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden;
     text-shadow: 2px 2px 0 rgba(0,0,0,.3); animation: pulse .7s steps(2) infinite; }
   .attack-bar button:active { transform: translateY(3px); box-shadow: 0 1px 0 #211d2e; }
   /* container-type: size 讓按鍵字體依格子實際寬高縮放（平板橫向格子變矮時字自動變小，不超出） */
-  .keypad-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 1fr; gap: clamp(5px, 1vw, 12px); width: min(980px, 100%); margin: 0 auto;
+  .keypad-grid { flex: 1; min-height: 0; min-width: 0; display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr); gap: clamp(5px, 1vw, 12px); width: min(980px, 100%); margin: 0 auto;
     container-type: size; }
+  /* 字級依鍵盤格子實際寬高縮放：一列高 25cqh、一欄寬約 24cqw，
+     字高（含邊框）留有餘裕，矮螢幕也不超出按鍵格子 */
   .key-btn { border: 4px solid #211d2e; background: #e3e6ea; font-weight: 900; color: #23202a;
-    min-height: 0; min-width: 0; padding: 2px;
-    font-size: clamp(15px, min(4.5vw, 7dvh, 16cqw, 19cqh), 46px);
+    min-height: 0; min-width: 0; padding: 0; white-space: nowrap;
+    font-size: clamp(11px, min(4.5vw, 7dvh, 13cqw, 16cqh), 46px);
     box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
-    text-shadow: 1px 1px 0 rgba(255,255,255,.8); overflow: hidden; line-height: 1.15; }
+    text-shadow: 1px 1px 0 rgba(255,255,255,.8); overflow: hidden; line-height: 1; }
   .key-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
   /* 0–9 與小數點統一淺灰底、深色字（同四則運算對打版）；功能鍵保留不同顏色與白字區別 */
   .key-btn.key-back { background: #7b5ea7; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3); }
   .key-btn.key-clear { background: #e07b2f; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3);
-    white-space: nowrap; font-size: clamp(13px, min(3vw, 5dvh, 10cqw, 17cqh), 34px); }
+    white-space: nowrap; font-size: clamp(11px, min(3vw, 5dvh, 9.5cqw, 15cqh), 34px); }
   .key-btn.key-confirm { background: #3fbf4f; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3);
     grid-row: span 2; white-space: nowrap;
-    font-size: clamp(12px, min(3.6vw, 6dvh, 6cqw, 32cqh), 40px); }
+    font-size: clamp(11px, min(3.6vw, 6dvh, 7.5cqw, 22cqh), 40px); }
   .key-btn.key-zero { grid-column: span 2; }
-  .attack-zone { flex: 1; min-height: 0; display: none; flex-direction: column; align-items: stretch;
-    justify-content: center; gap: clamp(6px,1.3dvh,14px); }
+  .attack-zone { flex: 1; min-height: 0; min-width: 0; display: none; flex-direction: column; align-items: stretch;
+    justify-content: center; gap: clamp(6px,1.3dvh,14px); container-type: size; }
   .player.attacking .keypad-grid { display: none; }
   .player.attacking .attack-zone { display: flex; }
   .player.attacking .q-text { min-height: 1.3em; }
   .player.attacking .answer-row { display: none; }
   .player.attacking .feedback { min-height: 1.5em; }
-  .attack-btn { flex: 1; min-height: 0; border: 4px solid #211d2e; background: #ef476f; color: #fff; font-weight: 900;
-    font-size: clamp(23px, min(4.4vw, 6.5dvh), 46px); line-height: 1.15; padding: clamp(6px,1.6dvh,18px) 12px; width: 100%;
+  .attack-btn { flex: 1; min-height: 0; min-width: 0; border: 4px solid #211d2e; background: #ef476f; color: #fff; font-weight: 900;
+    font-size: clamp(15px, min(4.4vw, 6.5dvh, 24cqh), 46px); line-height: 1.15;
+    padding: clamp(4px,1.2dvh,18px) 8px; width: 100%; max-width: 100%;
     box-shadow: 0 8px 0 #211d2e; text-shadow: 3px 3px 0 rgba(0,0,0,.3);
-    animation: pulse .7s steps(2) infinite; overflow-wrap: anywhere; }
+    animation: pulse .7s steps(2) infinite; white-space: nowrap; overflow: hidden; }
   .attack-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #211d2e; }
   @keyframes pulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
-  .attack-note { font-weight: 900; color: #8a5a12; font-size: clamp(12.5px,1.9vw,18px); text-align: center; }
+  .attack-note { font-weight: 900; color: #8a5a12; font-size: clamp(12.5px,1.9vw,18px); text-align: center;
+    max-width: 100%; overflow-wrap: anywhere; }
 
   .cheat { text-align: center; font-weight: 900; color: #17456e; background: rgba(255,253,244,.94);
     border: 3px solid #2a2438; box-shadow: 4px 4px 0 rgba(24,44,80,.3);
@@ -241,7 +254,7 @@
     background: #fff3c4; border: 4px solid #211d2e; box-shadow: 6px 6px 0 rgba(24,44,80,.45);
     padding: 12px 44px 14px 22px; animation: toastIn .22s steps(3); max-width: 94vw; }
   @keyframes toastIn { from { transform: translateY(-10px) scale(.95); opacity: .4; } to { transform: none; opacity: 1; } }
-  .toast-team { font-weight: 900; color: #8a5a12; font-size: clamp(13px,2vw,17px); }
+  .toast-team { font-weight: 900; color: #8a5a12; font-size: clamp(13px,2vw,17px); overflow-wrap: anywhere; }
   .toast-main { font-weight: 900; color: #c1272d; font-size: clamp(24px,5vw,42px); line-height: 1.2;
     text-shadow: 2px 2px 0 #ffd23f; overflow-wrap: anywhere; }
   .toast-close { position: absolute; top: 4px; right: 6px; border: 0; background: transparent;
@@ -400,11 +413,87 @@
     .cheat { font-size: 10.5px; padding: 3px 5px; border-width: 2px; }
   }
   @media (max-height: 540px) {
-    .app { grid-template-rows: auto minmax(0, 20dvh) minmax(0, 1fr) auto; }
-    .feedback { min-height: 1.45em; }
-    .q-text { min-height: 1.35em; }
-    .answer-row { min-height: 32px; }
+    .app { grid-template-rows: auto minmax(0, 15dvh) minmax(0, 1fr) auto;
+      gap: 3px; padding-top: 4px; }
+    .hud button, .hud a.hud-link { min-height: 32px; }
+    .player { gap: 2px; padding: 4px clamp(6px, 3vw, 40px); }
+    .team-name { font-size: clamp(16px, 3.2cqw, 22px); padding: 2px 6px; border-width: 3px; }
+    .energy-bar { height: 12px; }
+    .energy-row { font-size: 11.5px; }
+    .chip { font-size: 10.5px; padding: 0 5px; border-width: 2px; }
+    .q-meta { font-size: 10.5px; }
+    .feedback { min-height: 1.3em; font-size: clamp(11.5px, 1.8vw, 15px); }
+    .q-text { font-size: clamp(16px, min(4.6cqw, 4.6dvh), 28px); min-height: 1.3em; }
+    .answer-row { min-height: 30px; }
+    .answer-box { font-size: clamp(17px, min(4.6cqw, 4.4dvh), 26px); border-width: 3px; }
+    .answer-label { font-size: 13px; }
+    .keypad-grid { gap: 4px; }
+    .key-btn { border-width: 3px; box-shadow: 0 3px 0 #211d2e; }
+    .cheat { font-size: 10.5px; padding: 2px 6px; border-width: 2px; }
     .chips .score-chip { display: none; }
+  }
+  /* 平板橫向／矮螢幕再壓縮：戰場、標題列與答題區上方區塊變矮，
+     把高度還給數字鍵盤，每格夠高、數字不超出格子（滿版一頁不捲動） */
+  @media (min-width: 641px) and (max-height: 900px) {
+    .app { grid-template-rows: auto minmax(0, 15dvh) minmax(0, 1fr) auto; gap: 4px; }
+    .hud { row-gap: 3px; }
+    .hud h1 { font-size: clamp(17px, 3.2vw, 26px); }
+    .hud button, .hud a.hud-link { min-height: 33px; padding-top: 2px; padding-bottom: 2px; }
+    .fighter-name { font-size: clamp(16px, 2.4vw, 24px); }
+    .fighter-sub { font-size: clamp(11px, 1.6vw, 14px); }
+    .hp-bar { height: 18px; }
+    .fighter-slot { width: min(11vw, 10.5dvh, 100px); }
+    .fighter-slot.monster-slot { width: min(15vw, 12.5dvh, 128px); }
+    .player { gap: 2px; padding: 5px clamp(10px, 3vw, 40px); }
+    .team-name { font-size: clamp(19px, 3.2cqw, 26px); padding: 2px 8px; }
+    .energy-bar { height: 14px; }
+    .energy-row { font-size: clamp(12px, 1.7vw, 15px); }
+    .chip { font-size: 11.5px; padding: 0 6px; }
+    .q-meta { font-size: 11.5px; }
+    .q-text { font-size: clamp(19px, min(4.6cqw, 4dvh), 34px); min-height: 1.25em; }
+    .answer-row { min-height: 34px; }
+    .answer-box { font-size: clamp(20px, min(4.6cqw, 3.8dvh), 30px); }
+    .feedback { min-height: 1.35em; font-size: clamp(12px, 1.7vw, 15px); }
+    .cheat { padding: 2px 8px; font-size: clamp(10.5px, 1.4vw, 13px); }
+  }
+  @media (max-height: 700px) {
+    .app { grid-template-rows: auto minmax(0, 13dvh) minmax(0, 1fr) auto; gap: 3px; }
+    .hud button, .hud a.hud-link { min-height: 30px; }
+    .fighter-name { font-size: clamp(15px, 2.2vw, 20px); }
+    .hp-bar { height: 15px; }
+    .fighter-slot { width: min(11vw, 9.5dvh, 88px); }
+    .fighter-slot.monster-slot { width: min(15vw, 11dvh, 110px); }
+    .dmg-chip { font-size: 10.5px; padding: 1px 6px; }
+    .player { gap: 2px; padding: 4px clamp(6px, 3vw, 40px); }
+    .team-name { font-size: clamp(17px, 3cqw, 22px); padding: 1px 6px; }
+    .energy-bar { height: 12px; }
+    .chip { font-size: 10.5px; padding: 0 5px; }
+    .q-text { font-size: clamp(17px, min(4.4cqw, 3.8dvh), 28px); }
+    .answer-row { min-height: 30px; }
+    .answer-box { font-size: clamp(18px, min(4.4cqw, 3.6dvh), 26px); }
+    .feedback { font-size: clamp(11.5px, 1.6vw, 13.5px); }
+    .keypad-grid { gap: 4px; }
+  }
+  /* 橫向手機等極矮螢幕：標題列改一列，戰場再壓低，鍵盤保留可用高度 */
+  @media (min-width: 641px) and (max-height: 540px) {
+    .app { grid-template-rows: auto minmax(0, 12dvh) minmax(0, 1fr) auto; }
+    .hud { flex-wrap: nowrap; }
+    .hud h1 { order: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; font-size: 17px; }
+    .hud .spacer { order: 0; flex: 1; height: auto; min-width: 2px; }
+    .hud button { order: 0; flex: none; font-size: 11px; padding: 2px 6px; min-height: 30px; }
+    .hud a.hud-link { order: 0; font-size: 11px; padding: 2px 6px; min-height: 30px; }
+    .bgm-full, .restart-full { display: none; }
+    .vs-badge { font-size: 15px; padding: 2px 8px; border-width: 3px; }
+    .fighter-head { top: 3px; }
+    .dmg-chip { display: none; }
+  }
+  /* 極矮螢幕（橫向手機）：暫時收起次要資訊列，數字鍵盤才有足夠高度 */
+  @media (max-height: 480px) {
+    .chips, .q-meta, .cheat { display: none; }
+    .team-name { font-size: 16px; padding: 0 6px; }
+    .feedback { font-size: 11.5px; min-height: 1.3em; }
+    .attack-bar button { padding: 3px 12px; font-size: 14px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .bob, .bob.flip, .cloud, .attack-btn, .toast, .vs-badge, .victory .trophy, .attack-bar button { animation: none; }
@@ -891,6 +980,7 @@
     $('fighterName-' + p.side).textContent = teamName(p);
     if (p.side === 'left') {
       $('fighterSub-left').textContent = '已打倒怪獸 ' + defeatedCount + ' 隻';
+      fitOneLine($('fighterSub-left'));
       return;
     }
     var pct = Math.max(0, Math.min(100, p.hp / MAX_HP * 100));
@@ -901,6 +991,9 @@
     $('slot-right').classList.toggle('danger', p.hp > 0 && pct <= 25);
     $('dmgLeft').textContent = '本隻已打掉 ' + (MAX_HP - Math.max(0, p.hp)) + ' / ' + MAX_HP;
     $('dmgRight').textContent = '怪獸剩 ' + Math.max(0, p.hp) + ' 血';
+    fitOneLine($('hpNum-right'));
+    fitOneLine($('dmgLeft'));
+    fitOneLine($('dmgRight'));
   }
   function paintPlayer(p) {
     var goal = p.phase === 'continue' ? 6 : 3;
@@ -921,6 +1014,12 @@
       '繼續連對到6題變攻擊力*3，或現在就攻擊！';
     $('attackNote-left').textContent =
       '把' + monster().name + '的血量打光就獲勝！攻擊次數用完後重新累積答對3題。';
+    fitOneLine($('energyNum-' + p.side));
+    fitOneLine($('streak-' + p.side));
+    fitOneLine($('attacks-' + p.side));
+    fitOneLine($('score-' + p.side));
+    fitOneLine($('attack-left'));
+    fitOneLine($('attackNow-left'));
   }
   function setFeedback(p, text, kind) {
     var el = $('feedback-' + p.side);
@@ -1092,18 +1191,28 @@
     p.locked = false;
     renderQuestion(p);
   }
-  /* 題目一行呈現：太長就自動縮小字體，絕不換行 */
+  /* 一行呈現：文字比格子寬就自動縮小字體，絕不超出格子、不換行。
+     題目、答案框、血量、題數、攻擊次數等數字都用這個依實際寬度縮放。 */
   function fitOneLine(el) {
-    if (!el) return;
+    if (!el || !el.clientWidth) return;
     el.style.fontSize = '';
     var guard = 0;
-    while (el.scrollWidth > el.clientWidth && guard < 8) {
+    while (el.scrollWidth > el.clientWidth && guard < 12) {
       var cur = parseFloat(window.getComputedStyle(el).fontSize) || 16;
-      var next = Math.max(9, Math.floor(cur * el.clientWidth / el.scrollWidth) - 0.5);
+      if (cur <= 8) break;
+      var next = Math.max(8, Math.floor(cur * el.clientWidth / el.scrollWidth * 10) / 10 - 0.5);
       if (next >= cur) next = cur - 1;
       el.style.fontSize = next + 'px';
       guard += 1;
     }
+  }
+  /* 視窗尺寸改變（旋轉、縮放）後，所有數字重新依格子大小縮放 */
+  function fitAllNumbers() {
+    ['qText-left', 'answer-left', 'hpNum-right', 'dmgLeft', 'dmgRight',
+     'fighterSub-left', 'energyNum-left', 'streak-left', 'attacks-left',
+     'score-left', 'attack-left', 'attackNow-left'].forEach(function (id) {
+      fitOneLine($(id));
+    });
   }
   function renderQuestion(p) {
     $('qMeta-' + p.side).textContent =
@@ -1118,6 +1227,8 @@
     var el = $('answer-' + p.side);
     el.textContent = p.input === '' ? '？' : p.input;
     el.className = 'answer-box' + (p.input === '' ? ' empty' : '');
+    /* 長答案自動縮小字體，完整留在答案框裡 */
+    fitOneLine(el);
   }
   function showAttackPrompt(p) {
     $('qMeta-' + p.side).textContent = '可以攻擊了！';
@@ -1245,6 +1356,21 @@
     d.className = 'dmg-float' + (crit ? ' crit' : '');
     d.textContent = text;
     $('slot-' + victim.side).appendChild(d);
+    /* 傷害數字不超出戰場：太寬先縮小，再把位置夾回戰場內 */
+    var arena = $('arena');
+    if (arena && d.offsetWidth > arena.clientWidth * 0.92) {
+      var cur = parseFloat(window.getComputedStyle(d).fontSize) || 24;
+      d.style.fontSize = Math.max(14,
+        Math.floor(cur * arena.clientWidth * 0.92 / d.offsetWidth)) + 'px';
+    }
+    if (arena) {
+      var aRect = arena.getBoundingClientRect();
+      var dRect = d.getBoundingClientRect();
+      var shift = 0;
+      if (dRect.left < aRect.left + 4) shift = aRect.left + 4 - dRect.left;
+      else if (dRect.right > aRect.right - 4) shift = aRect.right - 4 - dRect.right;
+      if (shift) d.style.marginLeft = shift + 'px';
+    }
     setTimeout(function () { d.remove(); }, 1250);
   }
   function confetti(container) {
@@ -2074,9 +2200,20 @@
   /* 預設打開就有聲音：載入後立即嘗試自動播放 */
   startBgm();
 
-  window.addEventListener('resize', function () {
-    fitOneLine($('qText-left'));
-  });
+  var fitRaf = 0;
+  function scheduleFit() {
+    if (fitRaf) return;
+    fitRaf = window.requestAnimationFrame(function () {
+      fitRaf = 0;
+      fitAllNumbers();
+    });
+  }
+  window.addEventListener('resize', scheduleFit);
+  window.addEventListener('orientationchange', scheduleFit);
+  window.addEventListener('load', scheduleFit);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleFit);
+  }
 
   if (typeof window !== 'undefined') {
     window.ArithmeticPracticeGame = {
