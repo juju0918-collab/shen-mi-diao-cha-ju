@@ -128,6 +128,11 @@
     font-size: clamp(26px, 4.8vw, 48px); font-weight: 900; color: #fff; pointer-events: none;
     text-shadow: 3px 3px 0 #c1272d, 6px 6px 0 rgba(42,36,56,.8); animation: floatUp 1.15s steps(10) forwards; }
   .dmg-float.crit { color: #ffd23f; font-size: clamp(32px, 6vw, 60px); }
+  .dmg-float.heal-float { color: #c6ffb0; font-size: clamp(22px, 4vw, 40px);
+    text-shadow: 3px 3px 0 #1e7d32, 6px 6px 0 rgba(42,36,56,.8); }
+  .fighter-slot.healing { animation: healPulse .65s steps(3); }
+  @keyframes healPulse { 0%,100% { filter: none; }
+    50% { filter: drop-shadow(0 0 14px rgba(67,217,79,.95)) brightness(1.35); } }
   @keyframes floatUp { from { opacity: 1; margin-top: 8px; } to { opacity: 0; margin-top: -56px; } }
   .ko-float { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 8;
     font-size: clamp(52px, 11vw, 120px); font-weight: 900; color: #ffd23f; pointer-events: none; letter-spacing: .04em;
@@ -745,7 +750,8 @@
     wrong:   function () { beep(180, 0.22, 'sawtooth', 0, 0.05); beep(140, 0.26, 'sawtooth', 0.12, 0.05); },
     attack:  function () { beep(880, 0.08, 'square', 0, 0.05); beep(440, 0.12, 'square', 0.07, 0.06); beep(120, 0.22, 'triangle', 0.14, 0.12); },
     victory: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { beep(f, 0.22, 'square', i * 0.14, 0.07); }); },
-    charge:  function () { [392, 523, 659, 784].forEach(function (f, i) { beep(f, 0.14, 'square', i * 0.09, 0.06); }); }
+    charge:  function () { [392, 523, 659, 784].forEach(function (f, i) { beep(f, 0.14, 'square', i * 0.09, 0.06); }); },
+    heal:    function () { [659, 784, 1047].forEach(function (f, i) { beep(f, 0.16, 'triangle', 0.14 + i * 0.1, 0.09); }); }
   };
 
   /* ================= 小工具 ================= */
@@ -800,7 +806,9 @@
      phase  = answer 答題中 / attack 可攻擊 / continue 挑戰連續6題
      規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
-           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。 */
+           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。
+           任一方選錯步驟（答錯）時，另一方補血 +100，上限滿血 300，滿血不再加；
+           同一題重複答錯也照補，補到滿血為止。 */
   var MAX_HP = 300, gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
     return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
@@ -935,22 +943,35 @@
       if (i >= 0) remaining.splice(i, 1);
     });
     if (remaining.indexOf(step) === -1) {
-      /* 答錯：連續紀錄歸零 */
+      /* 答錯：連續紀錄歸零；另一方補血 +100（上限滿血 300，滿血不再加） */
       sfx.wrong();
       p.mistake = true;
       p.streak = 0;
+      var foe = other(p);
+      var healed = Math.min(100, MAX_HP - foe.hp);
+      if (healed > 0) {
+        foe.hp += healed;
+        p.totalDmg = Math.max(0, p.totalDmg - healed);
+        sfx.heal();
+        floatHeal(foe, '+' + healed + ' 補血');
+      } else {
+        floatHeal(foe, '滿血不補血');
+      }
+      var healText = healed > 0
+        ? teamName(foe) + '補血 +' + healed + '！'
+        : teamName(foe) + '已滿血，不補血。';
       var panel = $('player-' + p.side);
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
       if (p.phase === 'continue') {
         p.phase = 'attack';
         p.locked = false;
         showAttackPrompt(p);
-        setFeedback(p, '答錯了，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
-        paintPlayer(p);
+        setFeedback(p, '答錯了，連續挑戰結束！' + healText + '先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
       } else {
-        setFeedback(p, '再想想看！' + (q.hint || '選出正確的換算步驟！'), 'bad');
-        paintPlayer(p);
+        setFeedback(p, '再想想看！' + (q.hint || '選出正確的換算步驟！') + ' ' + healText, 'bad');
       }
+      paintPlayer(p);
+      paintPlayer(foe);
       return;
     }
     p.picked.push(step);
@@ -1013,6 +1034,15 @@
     d.textContent = text;
     $('slot-' + victim.side).appendChild(d);
     setTimeout(function () { d.remove(); }, 1250);
+  }
+  function floatHeal(target, text) {
+    var d = document.createElement('div');
+    d.className = 'dmg-float heal-float';
+    d.textContent = text;
+    var slot = $('slot-' + target.side);
+    slot.appendChild(d);
+    slot.classList.remove('healing'); void slot.offsetWidth; slot.classList.add('healing');
+    setTimeout(function () { d.remove(); slot.classList.remove('healing'); }, 1250);
   }
   function confetti(container) {
     var colors = ['#ffd23f', '#ef476f', '#43d94f', '#2f7fe0', '#ff8c42'];
@@ -1183,7 +1213,7 @@
       resetRound(p);
       p.correct = 0; p.totalDmg = 0; p.hp = MAX_HP; p.deck = []; p.qIndex = -1;
       var slot = $('slot-' + side);
-      slot.classList.remove('ko', 'ko-right', 'danger');
+      slot.classList.remove('ko', 'ko-right', 'danger', 'healing');
       slot.querySelectorAll('.dmg-float,.hit-burst').forEach(function (el) { el.remove(); });
       var hero = $(side === 'left' ? 'heroLeft' : 'heroRight');
       hero.classList.remove('hurt', 'lunge-r', 'lunge-l');
@@ -1221,12 +1251,15 @@
     document.title = config.title;
     $('gameTitle').textContent = config.title;
     var cheat = $('cheatBar');
+    var ruleText = '答錯→對方補血 <b>+100</b>（滿血不加）';
+    cheat.style.display = '';
     if (config.cheat && config.cheat.trim()) {
-      cheat.style.display = '';
       cheat.innerHTML = esc(config.cheat).replace(/([×÷]\s?\d+)/g, '<b>$1</b>') +
+        '　' + ruleText +
         '<span class="designer-foot">　瑞穗國小張老師設計</span>';
     } else {
-      cheat.style.display = 'none';
+      cheat.innerHTML = '規則：' + ruleText +
+        '<span class="designer-foot">　瑞穗國小張老師設計</span>';
     }
   }
   function applyConfig(cfg, save) {

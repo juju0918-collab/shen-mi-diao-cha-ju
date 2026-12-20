@@ -52,6 +52,7 @@
   }
   .hud button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(20,50,90,.45); }
   .hud #settingsBtn { background: #ffd23f; color: #5b3a00; }
+  .hud #dexBtn { background: #7b5ea7; color: #fff; }
   .hud a.hud-link { flex: none; display: inline-flex; align-items: center; min-height: 38px;
     background: #3fbf4f; color: #fff; border: 3px solid #17324d; font-weight: 900; text-decoration: none;
     padding: 5px clamp(6px, 1.2vw, 12px); font-size: clamp(11.5px, 1.7vw, 16px);
@@ -252,7 +253,13 @@
     padding: clamp(18px,4dvh,34px) clamp(20px,5vw,48px); text-align: center; max-width: min(560px, 94vw); }
   .victory .trophy { font-size: clamp(44px, 9dvh, 72px); line-height: 1.1; animation: trophyBounce .7s steps(2) infinite; }
   @keyframes trophyBounce { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
-  .victory .winner-sprite { width: min(150px, 32vw); margin: 2px auto 0; }
+  .victory-sprites { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3vw, 20px); }
+  .victory .winner-sprite { width: min(120px, 28vw); margin: 2px 0 0; }
+  .victory .collected-sprite { width: min(140px, 34vw); }
+  .collect-arrow { font-weight: 900; color: #7b5ea7; font-size: clamp(15px, 2.6vw, 21px); white-space: nowrap; }
+  .victory-collect { font-weight: 900; color: #5b3a8a; background: #efe6ff; border: 3px solid #7b5ea7;
+    padding: 6px 12px; margin: 0 auto 14px; font-size: clamp(14px, 2.4vw, 19px); line-height: 1.5; overflow-wrap: anywhere; }
+  .victory-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .victory h2 { margin: 4px 0 6px; font-size: clamp(32px,6.5vw,54px); color: #c1272d; text-shadow: 3px 3px 0 #ffd23f; overflow-wrap: anywhere; line-height: 1.25; }
   .firework { position: absolute; z-index: 1; width: 8px; height: 8px; pointer-events: none;
     animation: fireworkFly .95s steps(9) forwards; }
@@ -262,7 +269,9 @@
     font-size: clamp(15px,2.4vw,20px); overflow-wrap: anywhere; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     border: 3px solid #211d2e; background: #3fbf4f; color: #fff; font-weight: 900;
-    padding: 13px 30px; font-size: clamp(18px,3vw,25px); box-shadow: 0 6px 0 #211d2e; }
+    padding: 13px 30px; font-size: clamp(18px,3vw,25px); box-shadow: 0 6px 0 #211d2e;
+    max-width: 100%; text-align: center; line-height: 1.3; }
+  .btn.secondary { background: #7b5ea7; }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #211d2e; }
   .confetti { position: absolute; top: -16px; width: 10px; height: 14px; z-index: 1; pointer-events: none;
     animation: fall linear forwards; }
@@ -343,7 +352,46 @@
     margin: 4px 0 14px; font-size: clamp(13px,2vw,17px); line-height: 1.5; }
   .qr-close { min-width: 140px; }
 
+  /* ---- 怪獸圖鑑 ---- */
+  .dex-overlay { position: fixed; inset: 0; z-index: 70; display: none; place-items: center;
+    background: rgba(24,20,48,.62); padding: clamp(6px,2dvh,18px); }
+  .dex-overlay.show { display: grid; }
+  .dex-box { background: #fff8e6; border: 4px solid #2a2438; width: min(880px, 97vw);
+    max-height: 96dvh; overflow-y: auto; box-shadow: 8px 8px 0 rgba(0,0,0,.4);
+    padding: clamp(12px,2.5dvh,22px) clamp(12px,3vw,28px); }
+  .dex-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dex-head h2 { margin: 0; flex: 1; font-size: clamp(22px,4vw,32px); color: #5b3a8a; white-space: nowrap; }
+  .dex-progress { font-weight: 900; background: #7b5ea7; color: #fff; border: 3px solid #211d2e;
+    padding: 4px 12px; font-size: clamp(13px,2vw,17px); white-space: nowrap; }
+  .dex-bar { height: 16px; background: #3a3049; border: 3px solid #211d2e; margin: 10px 0 6px; overflow: hidden; }
+  .dex-bar-fill { height: 100%; width: 0%; transition: width .4s steps(8);
+    background: repeating-linear-gradient(90deg, #ffd23f 0 16px, #f0b429 16px 20px); }
+  .dex-hint { margin: 4px 0 12px; font-weight: 800; color: #5b4320; line-height: 1.6; font-size: clamp(13px,2vw,15.5px); }
+  .dex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(7px,1.4vw,14px); }
+  .dex-card { position: relative; text-align: center; background: #fffdf4; border: 3px solid #2a2438;
+    padding: 24px 6px 10px; min-width: 0; }
+  .dex-card.collected { background: #eaf7dc; box-shadow: inset 0 0 0 3px #b8efb0; }
+  .dex-card.locked { background: #e8e4f2; }
+  .dex-card.current { outline: 4px solid #ef476f; outline-offset: -4px; }
+  .dex-stage { position: absolute; top: 5px; left: 6px; font-weight: 900; font-size: 12px;
+    background: #2a2438; color: #ffd23f; padding: 1px 7px; }
+  .dex-check { position: absolute; top: 6px; right: 7px; font-weight: 900; font-size: 12px; color: #1e7d32; }
+  .dex-card.current .dex-check { color: #c1272d; }
+  .dex-sprite { width: min(104px, 100%); margin: 0 auto; position: relative; }
+  .dex-qmark { position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: clamp(30px,6vw,46px); font-weight: 900; color: #ffd23f;
+    text-shadow: 3px 3px 0 #2a2438; pointer-events: none; }
+  .dex-name { font-weight: 900; font-size: clamp(14px,2.2vw,19px); margin-top: 6px;
+    overflow-wrap: anywhere; line-height: 1.25; }
+  .dex-card.locked .dex-name { color: #6b6480; }
+  .dex-hp { font-weight: 900; color: #c1272d; font-size: clamp(12.5px,2vw,16px); margin-top: 2px; }
+  .dex-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+
   .designer-foot { display: inline; font-weight: 900; }
+  /* 平板寬度：頂部按鈕縮短標籤，保持單列不換行 */
+  @media (max-width: 900px) {
+    .bgm-full, .restart-full, .dex-icon, .qr-full { display: none; }
+  }
   /* 平板橫向等高度較矮的畫面：戰場略縮，把高度讓給下方選項格子 */
   @media (min-width: 641px) and (max-height: 900px) {
     .app { grid-template-rows: auto minmax(0, 24dvh) minmax(0, 1fr) auto; }
@@ -354,11 +402,13 @@
     .hud h1 { font-size: 17px; }
     .hud a.hud-link { padding: 4px 4px; border-width: 2px; font-size: 11px; min-height: 36px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
     .fighter-slot.monster-slot { width: 27vw; }
-    .vs-badge { top: 40px; font-size: 14px; padding: 2px 7px; }
+    .vs-badge { top: 46px; font-size: 13px; padding: 2px 6px; }
     .fighter-sub { font-size: 11px; }
     .hud .designer { display: none; }
     .hud button { padding: 4px 3px; border-width: 2px; font-size: 11px; min-height: 36px; box-shadow: 2px 2px 0 rgba(20,50,90,.45); }
-    .bgm-full, .restart-full { display: none; }
+    #bgmState, .settings-word, .link-word { display: none; }
+    .hud { gap: 2px; }
+    .hud button, .hud a.hud-link { padding: 4px 2px; }
     .fighter-head { width: 40%; top: 8px; }
     .fighter-head.left-head { left: 5px; } .fighter-head.right-head { right: 5px; }
     .fighter-name { font-size: 14.5px; }
@@ -385,6 +435,13 @@
     .steps-grid { gap: 5px; }
     .attack-btn { font-size: 21px; border-width: 3px; }
     .cheat { font-size: 10.5px; padding: 3px 5px; border-width: 2px; }
+    .dex-grid { grid-template-columns: repeat(2, 1fr); }
+    .dex-sprite { width: min(76px, 100%); }
+    .dex-card { padding: 21px 4px 7px; }
+    .dex-name { font-size: 14.5px; margin-top: 3px; }
+    .dex-hp { font-size: 12.5px; }
+    .dex-hint { margin-bottom: 8px; }
+    .dex-foot { margin-top: 10px; }
   }
   @media (max-height: 540px) {
     .app { grid-template-rows: auto minmax(0, 23dvh) minmax(0, 1fr) auto; }
@@ -396,7 +453,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .bob, .bob.flip, .cloud, .attack-btn, .toast, .vs-badge, .victory .trophy, .attack-bar button { animation: none; }
-    .hp-fill, .energy-fill { transition: none; }
+    .hp-fill, .energy-fill, .dex-bar-fill { transition: none; }
   }
 </style>
 </head>
@@ -407,12 +464,13 @@
   <header class="hud">
     <h1 id="gameTitle">練功房</h1>
     <div class="spacer"></div>
-    <a class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html" title="前往左右對打版">⚔ 對打版</a>
+    <a class="hud-link" href="https://juju0918-collab.github.io/shen-mi-diao-cha-ju/speed-game.html" title="前往左右對打版">⚔ 對打<span class="link-word">版</span></a>
+    <button type="button" id="dexBtn" aria-haspopup="dialog" title="查看已收集的怪獸"><span class="dex-icon">📖 </span>圖鑑 <span id="dexCount">0/8</span></button>
     <button type="button" id="bgmBtn" aria-pressed="true" title="按一下暫停背景音樂">♪ <span class="bgm-full">背景音樂：</span><span id="bgmState">播放中</span></button>
     <button type="button" id="soundBtn" aria-pressed="true">音效：開</button>
     <button type="button" id="restartBtn"><span class="restart-full">重新</span>開始</button>
-    <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙ 設定</button>
-    <button type="button" id="qrBtn" aria-haspopup="dialog">QR Code</button>
+    <button type="button" id="settingsBtn" aria-haspopup="dialog">⚙<span class="settings-word"> 設定</span></button>
+    <button type="button" id="qrBtn" aria-haspopup="dialog">QR<span class="qr-full"> Code</span></button>
     <div class="bgm-wrap" aria-hidden="true"><iframe id="bgmFrame" title="背景音樂" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   </header>
 
@@ -420,9 +478,9 @@
   <section class="panel arena" id="arena" aria-label="練功戰場">
     <div class="fighter-head left-head">
       <div class="fighter-name" id="fighterName-left">小勇者</div>
-      <div class="fighter-sub" id="fighterSub-left">已打倒怪獸 0 隻</div>
+      <div class="fighter-sub" id="fighterSub-left">第1/8隻・圖鑑0/8</div>
     </div>
-    <div class="vs-badge" aria-hidden="true">練功！</div>
+    <div class="vs-badge" id="stageBadge">第 1/8 隻</div>
     <div class="fighter-head right-head">
       <div class="fighter-name" id="fighterName-right">怪獸</div>
       <div class="hp-row">
@@ -466,7 +524,7 @@
       <div class="steps-grid" id="steps-left"></div>
       <div class="attack-zone">
         <button type="button" class="attack-btn" id="attack-left">攻擊怪獸！（剩餘 0 次）</button>
-        <div class="attack-note" id="attackNote-left">把怪獸的 300 點血量打光就獲勝！</div>
+        <div class="attack-note" id="attackNote-left">把怪獸的血量打光就獲勝！</div>
       </div>
     </section>
 
@@ -482,10 +540,36 @@
 <div class="victory" id="victory" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
   <div class="box">
     <div class="trophy" aria-hidden="true">🏆</div>
-    <div class="sprite winner-sprite bob" id="winnerSprite" role="img" aria-label="獲勝小勇者"></div>
+    <div class="victory-sprites">
+      <div class="sprite winner-sprite bob" id="winnerSprite" role="img" aria-label="獲勝小勇者"></div>
+      <div class="collect-arrow" aria-hidden="true">收集 →</div>
+      <div class="sprite collected-sprite bob" id="collectedSprite" role="img" aria-label="收集到的怪獸"></div>
+    </div>
     <h2 id="victoryTitle">恭喜小勇者打倒怪獸！</h2>
-    <p id="victoryText">怪獸的 300 點血量被打光了！</p>
-    <button type="button" class="btn" id="rematchBtn">換下一隻怪獸，繼續練！</button>
+    <div class="victory-collect" id="victoryCollect">圖鑑收集</div>
+    <p id="victoryText">怪獸的血量被打光了！</p>
+    <div class="victory-btns">
+      <button type="button" class="btn" id="rematchBtn">挑戰下一隻怪獸！</button>
+      <button type="button" class="btn secondary" id="victoryDexBtn">📖 看圖鑑</button>
+    </div>
+  </div>
+</div>
+
+<!-- 怪獸圖鑑 -->
+<div class="dex-overlay" id="dexOverlay" role="dialog" aria-modal="true" aria-labelledby="dexTitle">
+  <div class="dex-box">
+    <div class="dex-head">
+      <h2 id="dexTitle">📖 怪獸圖鑑</h2>
+      <span class="dex-progress" id="dexProgress">已收集 0 / 8</span>
+      <button type="button" class="set-btn" id="closeDexBtn">關閉 ✕</button>
+    </div>
+    <div class="dex-bar"><div class="dex-bar-fill" id="dexBarFill"></div></div>
+    <p class="dex-hint">共 8 隻怪獸依序進階，血量從 300、400、500 一路到 1000。打贏一隻就會收集進圖鑑，收集進度會存在這台裝置，重新整理也不會消失。</p>
+    <div class="dex-grid" id="dexGrid"></div>
+    <div class="dex-foot">
+      <button type="button" class="set-btn danger" id="resetDexBtn">重置收集</button>
+      <button type="button" class="set-btn primary" id="closeDexBtn2">繼續練功</button>
+    </div>
   </div>
 </div>
 
@@ -1896,7 +1980,7 @@ var QuestionExcel = (function () {
   ];
   var HERO_PAL = { K:'#5a3a1a', S:'#ffd9a0', E:'#23202a', W:'#dfe6ee', G:'#f0b429', R:'#c1272d', B:'#2f7fe0', P:'#33415c', O:'#6b4423' };
 
-  /* 原創像素怪獸（輪流出場） */
+  /* 原創像素怪獸（共8隻，依序進階出場） */
   var SLIME = [
     '....HH......HH..',
     '...HHHH....HHHH.',
@@ -1945,13 +2029,95 @@ var QuestionExcel = (function () {
     '....OOOOOOOOOO...',
     '...OOO.OOOO.OOO..'
   ];
+  var OCTO = [
+    '.....OOOOOO.....',
+    '...OOOOOOOOOO...',
+    '..OODDOOOODDOO..',
+    '.OOOOOOOOOOOOOO.',
+    '.OOEEOOOOOOEEOO.',
+    '.OOWEOOOOOOWEOO.',
+    '.OCCOOOOOOOOCCO.',
+    '..OOOOORROOOOO..',
+    '..OOOOOOOOOOOO..',
+    '.OOOOOOOOOOOOOO.',
+    '.OO.OO.OO.OO.OO.',
+    '.OO.OO.OO.OO.OO.',
+    'OOO.OO.OO.OO.OOO',
+    '.DD.DD.DD.DD.DD.'
+  ];
+  var MUSHROOM = [
+    '.....RRRRRR.....',
+    '...RRRRRRRRRR...',
+    '..RRWWRRRRWWRR..',
+    '.RRRRRRRRRRRRRR.',
+    'RRWRRRWWWWRRRWRR',
+    'RRRRRRRRRRRRRRRR',
+    '.DDDDDDDDDDDDDD.',
+    '...SSSSSSSSSS...',
+    '...SSESSSSESS...',
+    '...SSSSSSSSSS...',
+    '...SSWMMMMWSS...',
+    '....SSSSSSSS....',
+    '..SS.SSSSSS.SS..',
+    '...BBB....BBB...'
+  ];
+  var BAT = [
+    '.PP..........PP.',
+    '.PIP........PIP.',
+    '.PIPP......PPIP.',
+    '..PPPPPPPPPPPP..',
+    '.WWPPPPPPPPPPWW.',
+    'WWWPYYPPPPYYPWWW',
+    'WWPPYKPPPPKYPPWW',
+    'WWPPPPRRRRPPPPWW',
+    '.WWPPFRRRRFPPWW.',
+    '..WWPPPPPPPPWW..',
+    '...WWPPPPPPWW...',
+    '....WWP..PWW....',
+    '.....PP..PP.....',
+    '....BBB..BBB....'
+  ];
+  var GOLEM = [
+    '....GGGGGGGG....',
+    '...GGGGCCGGGG...',
+    '..GGGGGGGGGGDD..',
+    '..GGYYGGGGYYDD..',
+    '..GGGGGGGGGGDD..',
+    '.GGGGMWMMWMGGDD.',
+    'GGG.GGGGGGGG.GGG',
+    'GGG.GGGCCGGG.GGG',
+    'DDD.GGGGGGGG.DDD',
+    '....GGGGGGGG....',
+    '...GGGG..GGGG...',
+    '...GGGG..GGGG...',
+    '..DDDDD..DDDDD..',
+    '..DDDDD..DDDDD..'
+  ];
+  var DRAGON_KING = [
+    '....Y.Y..Y.Y....',
+    '...YRYRYYRYRY...',
+    '...HH......HH...',
+    '....OOOOOOOO....',
+    '...OOOOOOOOOO...',
+    '..OOYYOOOOYYOO..',
+    '.WWOOOOOOOOOOWW.',
+    'WWOOORRRRRROOOWW',
+    '.WOOOFRRRRFOOOW.',
+    '...OOODDDDOOO...',
+    '....OODDDDOO....',
+    '....OOOOOOOO....',
+    '...OO..OO..OO...'
+  ];
+  /* 8 隻怪獸依序進階：HP 300、400、500、600、700、800、900、1000 */
   var MONSTERS = [
-    { name: '綠史萊姆', map: SLIME, pal: { G:'#43b94f', D:'#b8efb0', H:'#ffd23f', E:'#23202a', W:'#ffffff', R:'#8a1c1c' } },
-    { name: '紫翼小惡魔', map: DEMON, pal: { P:'#7b5ea7', D:'#cdb4ea', W:'#4a3570', Y:'#ffd23f', K:'#23202a', R:'#8a1c1c' } },
-    { name: '火焰龍寶寶', map: DRAGON, pal: { O:'#e07b2f', D:'#ffe3ae', H:'#ffd23f', E:'#23202a', W:'#c1272d', C:'#fff3c4', K:'#23202a' } },
-    { name: '冰晶史萊姆', map: SLIME, pal: { G:'#4fb8d9', D:'#d6f4ff', H:'#ffffff', E:'#17324d', W:'#ffffff', R:'#17456e' } },
-    { name: '莓果小惡魔', map: DEMON, pal: { P:'#d6336c', D:'#ffc2d4', W:'#8a1c3a', Y:'#fff3c4', K:'#23202a', R:'#5b0f24' } },
-    { name: '翡翠龍寶寶', map: DRAGON, pal: { O:'#159a8c', D:'#c8f5e8', H:'#ffd23f', E:'#23202a', W:'#0d6b5f', C:'#fff3c4', K:'#23202a' } }
+    { name: '綠史萊姆', hp: 300, map: SLIME, pal: { G:'#43b94f', D:'#b8efb0', H:'#ffd23f', E:'#23202a', W:'#ffffff', R:'#8a1c1c' } },
+    { name: '紫翼小惡魔', hp: 400, map: DEMON, pal: { P:'#7b5ea7', D:'#cdb4ea', W:'#4a3570', Y:'#ffd23f', K:'#23202a', R:'#8a1c1c' } },
+    { name: '火焰龍寶寶', hp: 500, map: DRAGON, pal: { O:'#e07b2f', D:'#ffe3ae', H:'#ffd23f', E:'#23202a', W:'#c1272d', C:'#fff3c4', K:'#23202a' } },
+    { name: '深海小章魚', hp: 600, map: OCTO, pal: { O:'#4361ee', D:'#a8d8ff', E:'#23202a', W:'#ffffff', C:'#ff9eb5', R:'#8a1c3a' } },
+    { name: '毒菇怪獸', hp: 700, map: MUSHROOM, pal: { R:'#c1272d', W:'#fff3c4', D:'#f0b429', S:'#ffe3ae', E:'#23202a', M:'#8a1c1c', B:'#6b4423' } },
+    { name: '夜翼蝙蝠', hp: 800, map: BAT, pal: { P:'#5b4a8a', I:'#ff9eb5', W:'#3a2d5c', Y:'#ffd23f', K:'#23202a', R:'#8a1c3a', F:'#ffffff', B:'#2a2438' } },
+    { name: '岩石巨人', hp: 900, map: GOLEM, pal: { G:'#8d99ae', D:'#5c677d', C:'#4fb8d9', Y:'#ffd23f', M:'#2a2438', W:'#ffffff' } },
+    { name: '暗影魔龍王', hp: 1000, map: DRAGON_KING, pal: { Y:'#ffd23f', R:'#c1272d', H:'#e8e3d9', O:'#4a3570', W:'#2a2438', F:'#ffffff', D:'#cdb4ea' } }
   ];
 
 
@@ -2058,15 +2224,46 @@ var QuestionExcel = (function () {
      規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
            挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。 */
-  var MAX_HP = 300, gameOver = false, gameToken = 0, attackLock = false;
+  var gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
     return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
-             correct: 0, totalDmg: 0, hp: MAX_HP, deck: [], qIndex: -1, picked: [],
+             correct: 0, totalDmg: 0, hp: MONSTERS[0].hp, deck: [], qIndex: -1, picked: [],
              locked: false, mistake: false, tier3: false, qSeq: 0 };
   }
   var players = { left: newPlayer('left', '小勇者'), right: newPlayer('right', '怪獸') };
   var monsterIndex = 0, defeatedCount = 0;
-  function monster() { return MONSTERS[monsterIndex % MONSTERS.length]; }
+  function monster() { return MONSTERS[monsterIndex]; }
+  function monsterMaxHp() { return monster().hp; }
+
+  /* 怪獸圖鑑收集：打贏收集進圖鑑，存 localStorage，重新整理保留；
+     下載的新遊戲（不同 EMBEDDED id）用自己的圖鑑，不跟原遊戲混在一起 */
+  var DEX_KEY = 'lianGongFangDex.v1.' + (EMBEDDED_CONFIG ? EMBEDDED_CONFIG.id : 'default');
+  function loadCollection() {
+    try {
+      var raw = JSON.parse(window.localStorage.getItem(DEX_KEY));
+      if (!Array.isArray(raw)) return [];
+      var out = [];
+      raw.forEach(function (i) {
+        if (typeof i === 'number' && i >= 0 && i < MONSTERS.length && out.indexOf(i) === -1) out.push(i);
+      });
+      return out.sort(function (a, b) { return a - b; });
+    } catch (e) { return []; }
+  }
+  var collected = loadCollection();
+  function saveCollection() {
+    try { window.localStorage.setItem(DEX_KEY, JSON.stringify(collected)); }
+    catch (e) { /* 存不了也不影響遊戲 */ }
+  }
+  function isCollected(i) { return collected.indexOf(i) !== -1; }
+  function collectedCount() { return collected.length; }
+  function firstUncollectedIndex() {
+    for (var i = 0; i < MONSTERS.length; i++) if (!isCollected(i)) return i;
+    return 0;
+  }
+  function paintDexButton() {
+    var el = $('dexCount');
+    if (el) el.textContent = collectedCount() + '/8';
+  }
   function other(p) { return p.side === 'left' ? players.right : players.left; }
   function teamName(p) {
     if (p.side === 'right') return monster().name;
@@ -2081,16 +2278,20 @@ var QuestionExcel = (function () {
   function paintFighter(p) {
     $('fighterName-' + p.side).textContent = teamName(p);
     if (p.side === 'left') {
-      $('fighterSub-left').textContent = '已打倒怪獸 ' + defeatedCount + ' 隻';
+      $('fighterSub-left').textContent =
+        '第' + (monsterIndex + 1) + '/8隻・圖鑑' + collectedCount() + '/8';
+      paintDexButton();
       return;
     }
-    var pct = Math.max(0, Math.min(100, p.hp / MAX_HP * 100));
+    var maxHp = monsterMaxHp();
+    $('stageBadge').textContent = '第 ' + (monsterIndex + 1) + '/8 隻';
+    var pct = Math.max(0, Math.min(100, p.hp / maxHp * 100));
     var fill = $('hpFill-right');
     fill.style.width = pct + '%';
     fill.className = 'hp-fill' + (pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '');
-    $('hpNum-right').textContent = Math.max(0, p.hp) + ' / ' + MAX_HP;
+    $('hpNum-right').textContent = Math.max(0, p.hp) + ' / ' + maxHp;
     $('slot-right').classList.toggle('danger', p.hp > 0 && pct <= 25);
-    $('dmgLeft').textContent = '本隻已打掉 ' + (MAX_HP - Math.max(0, p.hp)) + ' / ' + MAX_HP;
+    $('dmgLeft').textContent = '本隻已打掉 ' + (maxHp - Math.max(0, p.hp)) + ' / ' + maxHp;
     $('dmgRight').textContent = '怪獸剩 ' + Math.max(0, p.hp) + ' 血';
   }
   function paintPlayer(p) {
@@ -2111,7 +2312,7 @@ var QuestionExcel = (function () {
     $('attackBarText-' + p.side).textContent =
       '繼續連對到6題變攻擊力*3，或現在就攻擊！';
     $('attackNote-left').textContent =
-      '把' + monster().name + '的血量打光就獲勝！攻擊次數用完後重新累積答對3題。';
+      '把' + monster().name + '的 ' + monster().hp + ' 點血量打光就獲勝！攻擊次數用完後重新累積答對3題。';
   }
   function setFeedback(p, text, kind) {
     var el = $('feedback-' + p.side);
@@ -2414,6 +2615,16 @@ var QuestionExcel = (function () {
   function win(p) {
     gameOver = true;
     defeatedCount += 1;
+    var idx = monsterIndex, m = monster();
+    var already = isCollected(idx);
+    if (!already) {
+      collected.push(idx);
+      collected.sort(function (a, b) { return a - b; });
+      saveCollection();
+    }
+    var count = collectedCount();
+    var allDone = count >= MONSTERS.length;
+    var isLast = idx >= MONSTERS.length - 1;
     sfx.victory();
     var slot = $('slot-right');
     slot.classList.add('ko', 'ko-right');
@@ -2421,13 +2632,32 @@ var QuestionExcel = (function () {
     ko.className = 'ko-float';
     ko.textContent = 'K.O.！';
     $('arena').appendChild(ko);
-    $('victoryTitle').textContent = '恭喜' + teamName(p) + '打倒' + monster().name + '！';
+    $('victoryTitle').textContent = (allDone && !already)
+      ? '8隻怪獸全部收集完成！'
+      : '恭喜' + teamName(p) + '打倒' + m.name + '！';
+    var nextText;
+    if (isLast) {
+      nextText = allDone
+        ? '圖鑑 8 隻全部收集完成，太厲害了！可以重新挑戰第1隻，圖鑑收集會保留。'
+        : '回到第1隻，繼續收集還沒收集到的怪獸吧！';
+    } else {
+      var nx = MONSTERS[idx + 1];
+      nextText = '下一隻是第' + (idx + 2) + '隻「' + nx.name + '」，血量 ' + nx.hp + '，繼續練功吧！';
+    }
     $('victoryText').textContent =
-      teamName(p) + '把' + monster().name + '的 300 點血量全部打光了！' +
-      '　已打倒怪獸 ' + defeatedCount + ' 隻、總答對 ' + p.correct + ' 題。' +
-      '換下一隻怪獸，繼續練功吧！';
+      teamName(p) + '把' + m.name + '的 ' + m.hp + ' 點血量全部打光了！' +
+      '　已打倒怪獸 ' + defeatedCount + ' 隻、總答對 ' + p.correct + ' 題。' + nextText;
+    $('victoryCollect').textContent =
+      '📖 圖鑑收集：第' + (idx + 1) + '隻「' + m.name + '」（HP ' + m.hp + '）' +
+      (already ? '（之前已收集）' : '') + '・進度 ' + count + '/8';
+    $('rematchBtn').textContent = isLast
+      ? '重新挑戰第1隻怪獸！'
+      : '挑戰第' + (idx + 2) + '隻：' + MONSTERS[idx + 1].name + '（HP ' + MONSTERS[idx + 1].hp + '）！';
     renderSprite($('winnerSprite'), HERO, HERO_PAL);
     $('winnerSprite').classList.remove('flip');
+    renderSprite($('collectedSprite'), m.map, m.pal);
+    $('collectedSprite').setAttribute('aria-label', '收集到的怪獸：' + m.name);
+    paintDexButton();
     paintFighter(players.left);
     var token = gameToken;
     setTimeout(function () {
@@ -2439,19 +2669,25 @@ var QuestionExcel = (function () {
     }, 1150);
   }
 
-  /* 換下一隻怪獸：保留總答對與已打倒隻數，血量與回合重新開始 */
+  /* 換下一隻怪獸：保留總答對與圖鑑收集，血量依序進階（300→1000）；
+     打贏第8隻後回到第1隻重新挑戰，圖鑑保留 */
   function nextMonster() {
     gameToken += 1;
     gameOver = false;
     attackLock = false;
-    monsterIndex += 1;
+    if (monsterIndex >= MONSTERS.length - 1) {
+      monsterIndex = 0;
+      defeatedCount = 0;
+    } else {
+      monsterIndex += 1;
+    }
     $('victory').classList.remove('show');
     $('victory').querySelectorAll('.confetti,.firework').forEach(function (el) { el.remove(); });
     $('arena').querySelectorAll('.ko-float').forEach(function (el) { el.remove(); });
     $('projectile').style.opacity = '0';
     var p = players.left, foe = players.right;
     resetRound(p);
-    foe.hp = MAX_HP;
+    foe.hp = monster().hp;
     var slot = $('slot-right');
     slot.classList.remove('ko', 'ko-right', 'danger');
     slot.querySelectorAll('.dmg-float,.hit-burst').forEach(function (el) { el.remove(); });
@@ -2461,17 +2697,18 @@ var QuestionExcel = (function () {
     $('heroLeft').classList.add('bob');
     renderMonster();
     drawQuestion(p);
-    setFeedback(p, '新的怪獸「' + monster().name + '」出現了！答對3題就能攻擊！', 'good');
+    setFeedback(p, '第' + (monsterIndex + 1) + '隻怪獸「' + monster().name + '」（HP ' + monster().hp + '）出現了！答對3題就能攻擊！', 'good');
     paintPlayer(p);
-    showToast('第 ' + (defeatedCount + 1) + ' 隻怪獸', monster().name + '出現了！');
+    showToast('第 ' + (monsterIndex + 1) + ' / 8 隻怪獸', monster().name + '出現了！HP ' + monster().hp);
   }
 
-  function startGame() {
+  function startGame(startIndex) {
     gameToken += 1;
     gameOver = false;
     attackLock = false;
-    monsterIndex = 0;
-    defeatedCount = 0;
+    monsterIndex = (typeof startIndex === 'number' && startIndex >= 0 && startIndex < MONSTERS.length)
+      ? Math.floor(startIndex) : 0;
+    defeatedCount = monsterIndex;
     $('victory').classList.remove('show');
     $('victory').querySelectorAll('.confetti,.firework').forEach(function (el) { el.remove(); });
     $('arena').querySelectorAll('.ko-float').forEach(function (el) { el.remove(); });
@@ -2479,7 +2716,7 @@ var QuestionExcel = (function () {
     var p = players.left, foe = players.right;
     resetRound(p);
     p.correct = 0; p.totalDmg = 0; p.deck = []; p.qIndex = -1;
-    foe.hp = MAX_HP; foe.qIndex = -1;
+    foe.hp = monster().hp; foe.qIndex = -1;
     ['left', 'right'].forEach(function (side) {
       var slot = $('slot-' + side);
       slot.classList.remove('ko', 'ko-right', 'danger');
@@ -2492,6 +2729,94 @@ var QuestionExcel = (function () {
     renderMonster();
     drawQuestion(p);
     paintPlayer(p);
+    paintDexButton();
+  }
+
+  /* ================= 怪獸圖鑑 ================= */
+  function silhouettePal(pal) {
+    var o = {};
+    Object.keys(pal).forEach(function (k) { o[k] = '#3a3049'; });
+    return o;
+  }
+  function renderDex() {
+    var count = collectedCount();
+    $('dexProgress').textContent = '已收集 ' + count + ' / 8';
+    $('dexBarFill').style.width = (count / MONSTERS.length * 100) + '%';
+    paintDexButton();
+    var grid = $('dexGrid');
+    grid.innerHTML = '';
+    MONSTERS.forEach(function (m, i) {
+      var got = isCollected(i), isCurrent = i === monsterIndex;
+      var card = document.createElement('div');
+      card.className = 'dex-card ' + (got ? 'collected' : 'locked') + (isCurrent ? ' current' : '');
+      var stage = document.createElement('div');
+      stage.className = 'dex-stage';
+      stage.textContent = '第' + (i + 1) + '隻';
+      card.appendChild(stage);
+      if (got || isCurrent) {
+        var chk = document.createElement('div');
+        chk.className = 'dex-check';
+        chk.textContent = got ? '✓ 已收集' : '挑戰中';
+        card.appendChild(chk);
+      }
+      var spr = document.createElement('div');
+      spr.className = 'sprite dex-sprite';
+      spr.setAttribute('role', 'img');
+      spr.setAttribute('aria-label', got ? '已收集的怪獸：' + m.name : '尚未收集的怪獸剪影');
+      card.appendChild(spr);
+      renderSprite(spr, m.map, got ? m.pal : silhouettePal(m.pal));
+      if (!got) {
+        var q = document.createElement('div');
+        q.className = 'dex-qmark';
+        q.textContent = '？';
+        q.setAttribute('aria-hidden', 'true');
+        spr.appendChild(q);
+      }
+      var name = document.createElement('div');
+      name.className = 'dex-name';
+      name.textContent = got ? m.name : '？？？';
+      card.appendChild(name);
+      var hp = document.createElement('div');
+      hp.className = 'dex-hp';
+      hp.textContent = 'HP ' + m.hp;
+      card.appendChild(hp);
+      grid.appendChild(card);
+    });
+  }
+  var dexReturnFocus = null, dexResetArmed = false, dexResetTimer = null;
+  function disarmDexReset() {
+    dexResetArmed = false;
+    if (dexResetTimer) { clearTimeout(dexResetTimer); dexResetTimer = null; }
+    var btn = $('resetDexBtn');
+    if (btn) btn.textContent = '重置收集';
+  }
+  function openDex(opener) {
+    dexReturnFocus = opener || $('dexBtn');
+    disarmDexReset();
+    renderDex();
+    $('dexOverlay').classList.add('show');
+    $('closeDexBtn').focus();
+  }
+  function closeDex() {
+    if (!$('dexOverlay').classList.contains('show')) return;
+    $('dexOverlay').classList.remove('show');
+    disarmDexReset();
+    if (dexReturnFocus && dexReturnFocus.focus) dexReturnFocus.focus();
+  }
+  function onResetDex() {
+    if (!dexResetArmed) {
+      dexResetArmed = true;
+      $('resetDexBtn').textContent = '確定重置？再按一次';
+      dexResetTimer = setTimeout(disarmDexReset, 3500);
+      return;
+    }
+    disarmDexReset();
+    collected = [];
+    saveCollection();
+    paintDexButton();
+    closeDex();
+    startGame(0);
+    showToast('怪獸圖鑑', '收集已重置，從第1隻開始！');
   }
 
   /* ================= 選項按鈕（依設定建立） ================= */
@@ -2534,12 +2859,12 @@ var QuestionExcel = (function () {
       cheat.style.display = 'none';
     }
   }
-  function applyConfig(cfg, save) {
+  function applyConfig(cfg, save, startIndex) {
     config = normalizeConfig(cfg);
     if (save) saveConfig();
     renderTitleAndCheat();
     buildSteps();
-    startGame();
+    startGame(startIndex);
   }
 
   /* ================= 老師設定頁 ================= */
@@ -2736,6 +3061,8 @@ var QuestionExcel = (function () {
     if (settings) settings.classList.remove('show');
     var qrOverlay = clone.querySelector('#qrOverlay');
     if (qrOverlay) qrOverlay.classList.remove('show');
+    var dexOverlay = clone.querySelector('#dexOverlay');
+    if (dexOverlay) dexOverlay.classList.remove('show');
     var victory = clone.querySelector('#victory');
     if (victory) {
       victory.classList.remove('show');
@@ -2759,7 +3086,7 @@ var QuestionExcel = (function () {
       cloneSoundBtn.setAttribute('aria-pressed', 'true');
     }
     ['steps-left', 'picked-left', 'qText-left', 'feedback-left',
-     'winnerSprite', 'optionList', 'setQuestions', 'qrCode', 'settingsMsg'].forEach(function (id) {
+     'winnerSprite', 'collectedSprite', 'dexGrid', 'optionList', 'setQuestions', 'qrCode', 'settingsMsg'].forEach(function (id) {
       var el = clone.querySelector('#' + id);
       if (el) { if (el.tagName === 'TEXTAREA') el.textContent = ''; else el.innerHTML = ''; }
     });
@@ -3092,8 +3419,16 @@ var QuestionExcel = (function () {
   renderSprite($('heroLeft'), HERO, HERO_PAL);
   renderMonster();
 
-  $('restartBtn').addEventListener('click', function () { startGame(); });
+  $('restartBtn').addEventListener('click', function () { startGame(0); });
   $('rematchBtn').addEventListener('click', function () { nextMonster(); });
+  $('dexBtn').addEventListener('click', function () { openDex($('dexBtn')); });
+  $('victoryDexBtn').addEventListener('click', function () { openDex($('victoryDexBtn')); });
+  $('closeDexBtn').addEventListener('click', closeDex);
+  $('closeDexBtn2').addEventListener('click', closeDex);
+  $('resetDexBtn').addEventListener('click', onResetDex);
+  $('dexOverlay').addEventListener('click', function (e) {
+    if (e.target === $('dexOverlay')) closeDex();
+  });
 
   $('qrBtn').addEventListener('click', openQr);
   $('closeQrBtn').addEventListener('click', closeQr);
@@ -3108,7 +3443,7 @@ var QuestionExcel = (function () {
     if (e.target === $('settingsOverlay')) closeSettings();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeSettings(); closeQr(); }
+    if (e.key === 'Escape') { closeDex(); closeSettings(); closeQr(); }
   });
   $('addOptionBtn').addEventListener('click', function () {
     if ($('optionList').querySelectorAll('.option-input').length >= 12) {
@@ -3237,8 +3572,14 @@ var QuestionExcel = (function () {
     fitOneLine($('qText-left'));
   });
 
-  /* 套用設定（預設或上次存的）並開始 */
-  applyConfig(config, false);
+  /* 套用設定（預設或上次存的）並開始：圖鑑有收集進度時，
+     直接從第一隻還沒收集的怪獸繼續挑戰（全收集完則從第1隻重新挑戰） */
+  var resumeIndex = firstUncollectedIndex();
+  applyConfig(config, false, resumeIndex);
+  if (resumeIndex > 0) {
+    showToast('怪獸圖鑑 ' + collectedCount() + '/8',
+      '繼續挑戰第' + (resumeIndex + 1) + '隻：' + monster().name + '（HP ' + monster().hp + '）');
+  }
 })();
 </script>
 </body>
