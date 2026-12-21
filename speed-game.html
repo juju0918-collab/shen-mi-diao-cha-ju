@@ -178,8 +178,11 @@
   .picked .slot { min-width: clamp(52px, 8.5vw, 92px); text-align: center; padding: 4px 7px;
     border: 3px dashed #b08d3e; color: #b08d3e; font-weight: 900; background: rgba(255,253,244,.6);
     font-size: clamp(13px, 2.1vw, 21px); overflow-wrap: anywhere; }
-  .picked .slot.done { border-style: solid; border-color: #211d2e; background: #43d94f; color: #fff;
+  /* 已選但尚未判定：黃色；選滿判定答對才變綠、答錯變紅 */
+  .picked .slot.done { border-style: solid; border-color: #211d2e; background: #ffd23f; color: #5b3a00;
     box-shadow: 3px 3px 0 rgba(24,44,80,.35); }
+  .picked.all-correct .slot.done { background: #43d94f; color: #fff; }
+  .picked.all-wrong .slot.done { background: #c1272d; color: #fff; }
   .picked .arrow { font-weight: 900; color: #8a5a12; }
   .feedback { text-align: center; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere;
     font-size: clamp(12px, 1.85vw, 18px); min-height: 2.7em; display: grid; place-items: center; padding: 0 4px; }
@@ -206,6 +209,14 @@
   .step-btn.c2 { background: #159a8c; } .step-btn.c3 { background: #5b8c5a; }
   .step-btn.c4 { background: #e07b2f; } .step-btn.c5 { background: #c1272d; }
   .step-btn.c6 { background: #d6336c; } .step-btn.c7 { background: #1971c2; }
+  /* 刪除鍵：放在選項區下方，奶油底紅字，和彩色選項明顯區別 */
+  .delete-btn { flex: none; width: 100%; border: 4px solid #211d2e; background: #fffdf4; color: #c1272d;
+    font-weight: 900; font-size: clamp(15px, 2.4vw, 22px); line-height: 1.2;
+    min-height: clamp(36px, 5.2dvh, 50px); padding: 4px 10px;
+    box-shadow: 0 5px 0 #211d2e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .delete-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
+  .delete-btn:focus-visible { outline: 3px solid #ffd23f; outline-offset: 1px; }
+  .player.attacking .delete-btn { display: none; }
   .attack-zone { flex: 1; min-height: 0; display: none; flex-direction: column; align-items: stretch;
     justify-content: center; gap: clamp(6px,1.3dvh,14px); }
   .player.attacking .steps-grid { display: none; }
@@ -360,6 +371,7 @@
     .feedback { font-size: 11.5px; min-height: 2.7em; }
     .step-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; font-size: 14.5px; text-shadow: 1.5px 1.5px 0 rgba(0,0,0,.3); }
     .steps-grid { gap: 5px; }
+    .delete-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; font-size: 14.5px; min-height: 34px; padding: 3px 4px; }
     .attack-btn { font-size: 21px; border-width: 3px; }
     .cheat { font-size: 10.5px; padding: 3px 5px; border-width: 2px; }
   }
@@ -368,6 +380,7 @@
     .feedback { min-height: 1.45em; }
     .q-text { min-height: 1.35em; }
     .picked { min-height: 26px; }
+    .delete-btn { min-height: 30px; }
     .hud button, .hud a.hud-link { min-height: 31px; }
     .chips .score-chip { display: none; }
   }
@@ -382,6 +395,7 @@
     .q-text { font-size: clamp(15px, min(4.6cqw, 3.6dvh), 28px); }
     .picked { min-height: 30px; }
     .picked .slot { font-size: clamp(12px, 1.8vw, 17px); padding: 2px 6px; }
+    .delete-btn { min-height: 34px; font-size: clamp(14px, 2vw, 19px); }
     .feedback { min-height: 1.45em; font-size: clamp(11.5px, 1.6vw, 16px); }
   }
   /* 手機／平板：標題獨立第一行完整顯示（右側保留練功房），其餘按鈕排第二行均分，不再擠壓標題 */
@@ -477,6 +491,7 @@
       <div class="attack-bar"><span id="attackBarText-left"></span>
         <button type="button" id="attackNow-left">向右攻擊！（剩餘 2 次）</button></div>
       <div class="steps-grid" id="steps-left"></div>
+      <button type="button" class="delete-btn" id="delete-left" aria-label="左邊刪除最後一個已選步驟" disabled>⌫ 刪除</button>
       <div class="attack-zone">
         <button type="button" class="attack-btn" id="attack-left">向右攻擊！（剩餘 0 次）</button>
         <div class="attack-note" id="attackNote-left">把右邊的 300 點血量打光就獲勝！</div>
@@ -505,6 +520,7 @@
       <div class="attack-bar"><span id="attackBarText-right"></span>
         <button type="button" id="attackNow-right">向左攻擊！（剩餘 2 次）</button></div>
       <div class="steps-grid" id="steps-right"></div>
+      <button type="button" class="delete-btn" id="delete-right" aria-label="右邊刪除最後一個已選步驟" disabled>⌫ 刪除</button>
       <div class="attack-zone">
         <button type="button" class="attack-btn" id="attack-right">向左攻擊！（剩餘 0 次）</button>
         <div class="attack-note" id="attackNote-right">把左邊的 300 點血量打光就獲勝！</div>
@@ -746,6 +762,7 @@
   }
   var sfx = {
     step:    function () { beep(660, 0.09, 'square', 0, 0.05); },
+    del:     function () { beep(440, 0.08, 'square', 0, 0.045); beep(330, 0.1, 'square', 0.06, 0.045); },
     correct: function () { beep(523, 0.12, 'square', 0); beep(659, 0.12, 'square', 0.1); beep(784, 0.2, 'square', 0.2); },
     wrong:   function () { beep(180, 0.22, 'sawtooth', 0, 0.05); beep(140, 0.26, 'sawtooth', 0.12, 0.05); },
     attack:  function () { beep(880, 0.08, 'square', 0, 0.05); beep(440, 0.12, 'square', 0.07, 0.06); beep(120, 0.22, 'triangle', 0.14, 0.12); },
@@ -807,8 +824,9 @@
      規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
            挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。
-           任一方選錯步驟（答錯）時，另一方補血 +100，上限滿血 300，滿血不再加；
-           同一題重複答錯也照補，補到滿血為止。 */
+           步驟先累積顯示，選滿正確步驟數才判定對錯：判定答錯時連續歸零，
+           另一方補血 +100，上限滿血 300，滿血不再加；同一題重複答錯也照補，
+           補到滿血為止。判定前可按「⌫ 刪除」刪掉最後一步重選，不判定、不補血。 */
   var MAX_HP = 300, gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
     return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
@@ -835,6 +853,11 @@
     $('fighterName-' + p.side).textContent = teamName(p);
     $('slot-' + p.side).classList.toggle('danger', p.hp > 0 && pct <= 25);
   }
+  /* 刪除鍵只有在「已選至少一步、尚未判定、還在答題」時能按 */
+  function paintDelete(p) {
+    $('delete-' + p.side).disabled =
+      gameOver || p.locked || p.phase === 'attack' || p.picked.length === 0;
+  }
   function paintPlayer(p) {
     var goal = p.phase === 'continue' ? 6 : 3;
     var shown = Math.min(p.cycle, goal);
@@ -856,6 +879,7 @@
       '繼續連對到6題變攻擊力*3，或現在就攻擊！';
     $('attackNote-' + p.side).textContent =
       '把' + teamName(other(p)) + '的血量打光就獲勝！攻擊次數用完後重新累積答對3題。';
+    paintDelete(p);
   }
   function setFeedback(p, text, kind) {
     var el = $('feedback-' + p.side);
@@ -905,7 +929,7 @@
     $('qText-' + p.side).innerHTML = esc(q.q).replace('(□)', '<span class="blank">(□)</span>');
     fitOneLine($('qText-' + p.side));
     renderPicked(p);
-    setFeedback(p, '點選需要的換算步驟，不用算出數字喔！', '');
+    setFeedback(p, '點選換算步驟（不用算數字），選滿才判定；點錯按「⌫ 刪除」。', '');
   }
   function renderPicked(p) {
     var q = config.questions[p.qIndex];
@@ -915,7 +939,10 @@
       if (i < p.picked.length) html += '<span class="slot done">' + esc(p.picked[i]) + '</span>';
       else html += '<span class="slot">？</span>';
     }
-    $('picked-' + p.side).innerHTML = html;
+    var pickedEl = $('picked-' + p.side);
+    pickedEl.classList.remove('all-correct', 'all-wrong');
+    pickedEl.innerHTML = html;
+    paintDelete(p);
   }
   function showAttackPrompt(p) {
     $('qMeta-' + p.side).textContent = '可以攻擊了！';
@@ -934,15 +961,37 @@
     }, 650);
   }
 
+  /* 刪除最後一個已選步驟：只移除、不判定、不補血，刪完可重選 */
+  function onDelete(p) {
+    if (gameOver || p.locked || p.phase === 'attack' || p.picked.length === 0) return;
+    var q = config.questions[p.qIndex];
+    p.picked.pop();
+    sfx.del();
+    renderPicked(p);
+    setFeedback(p, '已刪除最後一步，還要選 ' + (q.steps.length - p.picked.length) +
+      ' 個步驟；選滿才判定。', '');
+  }
+
   function onStep(p, step) {
     if (gameOver || p.locked || p.phase === 'attack') return;
     var q = config.questions[p.qIndex];
+    /* 先累積顯示，不判定；點錯可按「⌫ 刪除」刪掉最後一步重選 */
+    p.picked.push(step);
+    renderPicked(p);
+    if (p.picked.length < q.steps.length) {
+      sfx.step();
+      setFeedback(p, '已選 ' + p.picked.length + ' / ' + q.steps.length +
+        ' 個步驟，選滿才判定；點錯可按「⌫ 刪除」。', '');
+      return;
+    }
+    /* 選滿才判定：順序可互換，以「集合」比對（重複步驟要選對次數） */
     var remaining = q.steps.slice();
+    var isCorrect = true;
     p.picked.forEach(function (s) {
       var i = remaining.indexOf(s);
-      if (i >= 0) remaining.splice(i, 1);
+      if (i >= 0) remaining.splice(i, 1); else isCorrect = false;
     });
-    if (remaining.indexOf(step) === -1) {
+    if (!isCorrect) {
       /* 答錯：連續紀錄歸零；另一方補血 +100（上限滿血 300，滿血不再加） */
       sfx.wrong();
       p.mistake = true;
@@ -965,24 +1014,29 @@
       if (p.phase === 'continue') {
         p.phase = 'attack';
         p.locked = false;
+        p.picked = [];
         showAttackPrompt(p);
         setFeedback(p, '答錯了，連續挑戰結束！' + healText + '先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
       } else {
-        setFeedback(p, '再想想看！' + (q.hint || '選出正確的換算步驟！') + ' ' + healText, 'bad');
+        /* 紅色顯示選錯的序列一下下，再清空讓他重選同一題 */
+        p.locked = true;
+        $('picked-' + p.side).classList.add('all-wrong');
+        setFeedback(p, '答錯了，再想想看！' + (q.hint || '選出正確的換算步驟！') + ' ' + healText, 'bad');
+        var token = gameToken, seq = p.qSeq;
+        setTimeout(function () {
+          if (gameOver || token !== gameToken || seq !== p.qSeq) return;
+          p.picked = [];
+          p.locked = false;
+          renderPicked(p);
+        }, 950);
       }
       paintPlayer(p);
       paintPlayer(foe);
       return;
     }
-    p.picked.push(step);
-    renderPicked(p);
-    if (p.picked.length < q.steps.length) {
-      sfx.step();
-      setFeedback(p, '很好，繼續選下一個步驟！', 'good');
-      return;
-    }
     /* 答對一題 */
     p.locked = true;
+    $('picked-' + p.side).classList.add('all-correct');
     p.correct += 1;
     p.cycle += 1;
     if (!p.mistake) p.streak += 1; else p.streak = 0;
@@ -1174,6 +1228,8 @@
 
   function win(p) {
     gameOver = true;
+    paintDelete(players.left);
+    paintDelete(players.right);
     var foe = other(p);
     sfx.victory();
     var slot = $('slot-' + foe.side);
@@ -2679,6 +2735,7 @@
   ['left', 'right'].forEach(function (side) {
     $('attack-' + side).addEventListener('click', function () { onAttack(players[side]); });
     $('attackNow-' + side).addEventListener('click', function () { onAttackNow(players[side]); });
+    $('delete-' + side).addEventListener('click', function () { onDelete(players[side]); });
     $('name-' + side).addEventListener('input', function () { paintPlayer(players[side]); });
   });
 

@@ -155,6 +155,21 @@
     padding: 6px 10px; font-size: clamp(22px, 4.2cqw, 38px); line-height: 1.2; text-align: center; letter-spacing: .04em; }
   .left .team-name { color: #17456e; } .right .team-name { color: #8a1c1c; }
   .team-name:focus { outline: 3px solid #ffd23f; outline-offset: 1px; }
+  /* 經驗值：名字旁的金色徽章，答對 +100、答錯 -100（最低 0） */
+  .xp-badge { position: relative; flex: none; display: inline-flex; align-items: center; gap: .35em;
+    background: #ffd23f; color: #5b3a00; border: 4px solid #211d2e; font-weight: 900;
+    padding: 5px clamp(8px, 1.6cqw, 16px); font-size: clamp(15px, 2.9cqw, 26px); line-height: 1.2;
+    white-space: nowrap; box-shadow: 0 4px 0 #211d2e; }
+  .xp-badge .xp-num { font-variant-numeric: tabular-nums; color: #c1272d; }
+  .xp-badge.xp-pop { animation: xpPop .45s steps(3); }
+  @keyframes xpPop { 0% { transform: scale(1); } 40% { transform: scale(1.14) rotate(-2deg); } 100% { transform: scale(1); } }
+  .xp-float { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
+    z-index: 30; white-space: nowrap; pointer-events: none; font-weight: 900;
+    font-size: clamp(19px, 3.4cqw, 32px); line-height: 1.15;
+    animation: xpFloat 1.25s steps(10) forwards; }
+  .xp-float.gain { color: #1e7d32; text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(42,36,56,.55); }
+  .xp-float.loss { color: #e01e2b; text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(42,36,56,.55); }
+  @keyframes xpFloat { from { opacity: 1; margin-bottom: 0; } to { opacity: 0; margin-bottom: 46px; } }
   .status-row { display: grid; gap: 4px; min-width: 0; width: min(860px, 100%); margin: 0 auto; }
   .status-row .chips { justify-content: center; }
   .energy-row { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(13px,2vw,18px); min-width: 0; }
@@ -180,8 +195,11 @@
   .picked .slot { min-width: clamp(52px, 8.5vw, 92px); text-align: center; padding: 4px 7px;
     border: 3px dashed #b08d3e; color: #b08d3e; font-weight: 900; background: rgba(255,253,244,.6);
     font-size: clamp(13px, 2.1vw, 21px); overflow-wrap: anywhere; }
-  .picked .slot.done { border-style: solid; border-color: #211d2e; background: #43d94f; color: #fff;
+  /* 已選但還沒選滿判定：黃色；選滿判定後才變綠（答對）或紅（答錯） */
+  .picked .slot.filled { border-style: solid; border-color: #211d2e; background: #ffd23f; color: #5b3a00;
     box-shadow: 3px 3px 0 rgba(24,44,80,.35); }
+  .picked.correct .slot.filled { background: #43d94f; color: #fff; }
+  .picked.wrong .slot.filled { background: #ef476f; color: #fff; }
   .picked .arrow { font-weight: 900; color: #8a5a12; }
   .feedback { text-align: center; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere;
     font-size: clamp(13.5px, 2.1vw, 21px); min-height: 1.6em; display: grid; place-items: center; padding: 0 4px; }
@@ -200,17 +218,26 @@
     grid-auto-rows: 1fr; gap: clamp(6px, 1.2vw, 16px); width: min(980px, 100%); margin: 0 auto;
     container-type: size; }
   .attack-zone { width: min(980px, 100%); margin: 0 auto; }
-  .step-btn { border: 4px solid #211d2e; font-weight: 900; color: #fff; min-height: 0; min-width: 0; padding: 2px 4px;
-    /* 先給不支援 container 單位的舊瀏覽器一個較保守的字體，再依格子寬高（--step-fs-w/h 由 JS 依欄列數與最長選項算出）縮放 */
-    font-size: clamp(18px, min(3.6vw, 4dvh), 38px);
-    font-size: clamp(12px, min(var(--step-fs-w, 9cqw), var(--step-fs-h, 26cqh)), 38px);
+  .step-btn { border: 4px solid #211d2e; font-weight: 900; color: #fff; min-height: 0; min-width: 0; padding: 0 3px;
+    /* 先給不支援 container 單位的舊瀏覽器一個較保守的字體，再依格子寬高（--step-fs-w/h 由 JS 依欄列數與最長選項算出）縮放；
+       最後 JS 會再實測每個按鈕的文字寬高，超出就再縮，保證不溢出框框 */
+    font-size: clamp(15px, min(3.4vw, 3.8dvh), 38px);
+    font-size: clamp(11px, min(var(--step-fs-w, 9cqw), var(--step-fs-h, 26cqh)), 38px);
     box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
-    text-shadow: 3px 3px 0 rgba(0,0,0,.3); white-space: nowrap; overflow: hidden; line-height: 1.15; }
+    text-shadow: 2px 2px 0 rgba(0,0,0,.3); white-space: nowrap; overflow: hidden; line-height: 1.05; }
   .step-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
   .step-btn.c0 { background: #2f7fe0; } .step-btn.c1 { background: #7b5ea7; }
   .step-btn.c2 { background: #159a8c; } .step-btn.c3 { background: #5b8c5a; }
   .step-btn.c4 { background: #e07b2f; } .step-btn.c5 { background: #c1272d; }
   .step-btn.c6 { background: #d6336c; } .step-btn.c7 { background: #1971c2; }
+  /* 刪除按鈕：放在選項區下方，深色底＋黃字，和彩色選項明顯區別 */
+  .delete-row { flex: none; display: flex; justify-content: center; width: min(980px, 100%); margin: 0 auto; }
+  .delete-btn { border: 4px solid #211d2e; background: #2a2438; color: #ffd23f; font-weight: 900;
+    min-width: min(240px, 72vw); min-height: clamp(38px, 5.6dvh, 52px);
+    padding: clamp(3px, .8dvh, 8px) 22px; font-size: clamp(15px, min(2.6vw, 3.4dvh), 24px); line-height: 1.1;
+    white-space: nowrap; overflow: hidden; box-shadow: 0 5px 0 #211d2e; letter-spacing: .04em; }
+  .delete-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
+  .player.attacking .delete-row { display: none; }
   .attack-zone { flex: 1; min-height: 0; display: none; flex-direction: column; align-items: stretch;
     justify-content: center; gap: clamp(6px,1.3dvh,14px); }
   .player.attacking .steps-grid { display: none; }
@@ -392,9 +419,56 @@
   @media (max-width: 900px) {
     .bgm-full, .restart-full, .dex-icon, .qr-full { display: none; }
   }
-  /* 平板橫向等高度較矮的畫面：戰場略縮，把高度讓給下方選項格子 */
+  /* 平板橫向等高度較矮的畫面：戰場與答題區上方一起壓縮，
+     把高度讓給選項格子，數字才不會超出框框（1024×768／1180×820 實測） */
   @media (min-width: 641px) and (max-height: 900px) {
-    .app { grid-template-rows: auto minmax(0, 24dvh) minmax(0, 1fr) auto; }
+    .app { grid-template-rows: auto minmax(0, 20dvh) minmax(0, 1fr) auto;
+      gap: clamp(3px, .7dvh, 7px); padding-top: clamp(4px, .8dvh, 8px); }
+    .hud button, .hud a.hud-link { min-height: 34px; }
+    .fighter-slot { width: min(11.5vw, 15dvh, 130px); }
+    .fighter-slot.monster-slot { width: min(17vw, 20dvh, 175px); }
+    .fighter-name { font-size: clamp(16px, 2.6vw, 26px); }
+    .player { padding: clamp(5px, 1dvh, 10px) clamp(10px, 2.4vw, 32px); gap: clamp(2px, .65dvh, 6px); }
+    .team-name { font-size: clamp(20px, min(3.4cqw, 4.6dvh), 34px); padding: 3px 10px; }
+    .xp-badge { font-size: clamp(15px, min(2.6cqw, 3.6dvh), 24px); padding: 3px 12px; border-width: 3px; }
+    .status-row { gap: 2px; }
+    .energy-row { font-size: 14px; }
+    .energy-bar { height: 16px; border-width: 2px; }
+    .chip { font-size: 14px; padding: 1px 7px; border-width: 2px; }
+    .q-meta { font-size: 12px; }
+    .q-text { font-size: clamp(20px, min(4.4cqw, 4.6dvh), 40px); min-height: 1.25em; padding: 0 2px; }
+    .picked { min-height: 30px; }
+    .picked .slot { font-size: 17px; padding: 2px 6px; min-width: clamp(48px, 7vw, 80px); }
+    .feedback { font-size: 17px; min-height: 1.45em; }
+    .delete-btn { min-height: 42px; font-size: clamp(16px, min(2.4vw, 3.2dvh), 22px); }
+    .steps-grid { gap: clamp(5px, 1vw, 12px); }
+    .cheat { font-size: 12px; padding: 3px 8px; line-height: 1.4; }
+  }
+  /* 更矮的平板橫向（800×600）：再壓一級，選項格子仍要有足夠高度 */
+  @media (min-width: 641px) and (max-height: 650px) {
+    .app { grid-template-rows: auto minmax(0, 18dvh) minmax(0, 1fr) auto; }
+    .hud h1 { font-size: clamp(17px, 3vw, 26px); }
+    .hud button, .hud a.hud-link { min-height: 31px; font-size: 13px; }
+    .fighter-slot { width: min(11vw, 14dvh, 110px); }
+    .fighter-slot.monster-slot { width: min(16vw, 19dvh, 150px); }
+    .fighter-name { font-size: 16px; }
+    .fighter-sub { font-size: 12px; }
+    .hp-bar { height: 14px; border-width: 2px; }
+    .vs-badge { font-size: 20px; padding: 3px 10px; }
+    .dmg-chip { font-size: 11px; padding: 2px 7px; border-width: 2px; }
+    .player { gap: 2px; padding-top: 4px; padding-bottom: 5px; }
+    .team-name { font-size: clamp(18px, min(3cqw, 4.2dvh), 28px); padding: 2px 8px; border-width: 3px; }
+    .xp-badge { font-size: clamp(14px, min(2.4cqw, 3.2dvh), 20px); padding: 2px 10px; }
+    .energy-row { font-size: 12.5px; }
+    .energy-bar { height: 13px; }
+    .chip { font-size: 12.5px; padding: 0 6px; }
+    .q-meta { font-size: 11px; }
+    .q-text { font-size: clamp(18px, min(4cqw, 4.4dvh), 34px); }
+    .picked { min-height: 26px; }
+    .picked .slot { font-size: 15px; padding: 1px 5px; border-width: 2px; }
+    .feedback { font-size: 15px; min-height: 1.4em; }
+    .delete-btn { min-height: 38px; font-size: 18px; border-width: 3px; }
+    .cheat { font-size: 11px; padding: 2px 6px; line-height: 1.35; border-width: 2px; }
   }
   @media (max-width: 640px) {
     .app { grid-template-rows: auto minmax(0, 22dvh) minmax(0, 1fr) auto; }
@@ -421,6 +495,7 @@
     .dmg-chip { font-size: 10px; padding: 2px 5px; border-width: 2px; bottom: 3px; }
     .player { border-width: 3px; padding: 6px 6px; gap: 3px; }
     .team-name { border-width: 3px; padding: 4px 5px; font-size: 21px; }
+    .xp-badge { border-width: 3px; padding: 3px 8px; font-size: 15px; box-shadow: 0 3px 0 #211d2e; }
     .energy-row { font-size: 11.5px; gap: 5px; }
     .energy-bar { border-width: 2px; }
     .chip { border-width: 2px; font-size: 10.5px; padding: 1px 5px; }
@@ -433,6 +508,8 @@
     .step-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; text-shadow: 1.5px 1.5px 0 rgba(0,0,0,.3);
       font-size: clamp(12px, min(var(--step-fs-w, 9cqw), var(--step-fs-h, 26cqh)), 21px); }
     .steps-grid { gap: 5px; }
+    .delete-btn { border-width: 3px; box-shadow: 0 4px 0 #211d2e; min-height: 42px;
+      min-width: min(200px, 72vw); padding: 5px 16px; font-size: 17px; }
     .attack-btn { font-size: 21px; border-width: 3px; }
     .cheat { font-size: 10.5px; padding: 3px 5px; border-width: 2px; }
     .dex-grid { grid-template-columns: repeat(2, 1fr); }
@@ -452,7 +529,8 @@
     .chips .score-chip { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bob, .bob.flip, .cloud, .attack-btn, .toast, .vs-badge, .victory .trophy, .attack-bar button { animation: none; }
+    .bob, .bob.flip, .cloud, .attack-btn, .toast, .vs-badge, .victory .trophy, .attack-bar button,
+    .xp-badge.xp-pop, .xp-float { animation: none; }
     .hp-fill, .energy-fill, .dex-bar-fill { transition: none; }
   }
 </style>
@@ -503,6 +581,7 @@
     <section class="panel player left" id="player-left" aria-label="練習玩家">
       <div class="player-head">
         <input class="team-name" id="name-left" value="小勇者" maxlength="12" placeholder="輸入你的名字" aria-label="你的名字" autocomplete="off" />
+        <div class="xp-badge" id="xpBadge-left" title="答對 +100 經驗值，答錯 -100 經驗值（最低 0）"><span>★ 經驗值</span><span class="xp-num" id="xp-left">0</span></div>
       </div>
       <div class="status-row">
         <div class="energy-row"><span class="energy-label">答對累積</span>
@@ -522,6 +601,9 @@
       <div class="attack-bar"><span id="attackBarText-left"></span>
         <button type="button" id="attackNow-left">攻擊怪獸！（剩餘 2 次）</button></div>
       <div class="steps-grid" id="steps-left"></div>
+      <div class="delete-row">
+        <button type="button" class="delete-btn" id="delete-left" aria-label="刪除最後一個已選步驟" title="點錯了？刪掉最後一個已選步驟" disabled>⌫ 刪除</button>
+      </div>
       <div class="attack-zone">
         <button type="button" class="attack-btn" id="attack-left">攻擊怪獸！（剩餘 0 次）</button>
         <div class="attack-note" id="attackNote-left">把怪獸的血量打光就獲勝！</div>
@@ -2158,6 +2240,7 @@ var QuestionExcel = (function () {
   }
   var sfx = {
     step:    function () { beep(660, 0.09, 'square', 0, 0.05); },
+    erase:   function () { beep(440, 0.08, 'square', 0, 0.05); beep(320, 0.1, 'square', 0.07, 0.05); },
     correct: function () { beep(523, 0.12, 'square', 0); beep(659, 0.12, 'square', 0.1); beep(784, 0.2, 'square', 0.2); },
     wrong:   function () { beep(180, 0.22, 'sawtooth', 0, 0.05); beep(140, 0.26, 'sawtooth', 0.12, 0.05); },
     attack:  function () { beep(880, 0.08, 'square', 0, 0.05); beep(440, 0.12, 'square', 0.07, 0.06); beep(120, 0.22, 'triangle', 0.14, 0.12); },
@@ -2223,10 +2306,12 @@ var QuestionExcel = (function () {
      phase  = answer 答題中 / attack 可攻擊 / continue 挑戰連續6題
      規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
-           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。 */
+           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。
+     經驗值 xp：答對一題 +100，選滿步驟判定答錯 -100（最低 0，不為負）；
+     換下一隻怪獸保留，重新開始歸零。 */
   var gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
-    return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
+    return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0, xp: 0,
              correct: 0, totalDmg: 0, hp: MONSTERS[0].hp, deck: [], qIndex: -1, picked: [],
              locked: false, mistake: false, tier3: false, qSeq: 0 };
   }
@@ -2302,6 +2387,7 @@ var QuestionExcel = (function () {
     $('streak-' + p.side).textContent = '連續答對 ' + p.streak + ' 題';
     $('attacks-' + p.side).textContent = '可攻擊 ' + p.attacks + ' 次';
     $('score-' + p.side).textContent = '總答對 ' + p.correct + ' 題';
+    if ($('xp-left')) $('xp-left').textContent = p.xp;
     paintFighter(p);
     paintFighter(players.right);
     var panel = $('player-' + p.side);
@@ -2313,11 +2399,27 @@ var QuestionExcel = (function () {
       '繼續連對到6題變攻擊力*3，或現在就攻擊！';
     $('attackNote-left').textContent =
       '把' + monster().name + '的 ' + monster().hp + ' 點血量打光就獲勝！攻擊次數用完後重新累積答對3題。';
+    paintAnswerControls(p);
   }
   function setFeedback(p, text, kind) {
     var el = $('feedback-' + p.side);
     el.textContent = text;
     el.className = 'feedback' + (kind ? ' ' + kind : '');
+  }
+  /* 經驗值增減：答對 +100、答錯 -100（最低 0），徽章上方跳浮字 */
+  function changeXp(p, delta) {
+    p.xp = Math.max(0, (p.xp || 0) + delta);
+    var badge = $('xpBadge-left');
+    if (badge) {
+      badge.querySelectorAll('.xp-float').forEach(function (el) { el.remove(); });
+      var f = document.createElement('span');
+      f.className = 'xp-float ' + (delta >= 0 ? 'gain' : 'loss');
+      f.textContent = (delta >= 0 ? '+' : '-') + Math.abs(delta) + ' 經驗值';
+      badge.appendChild(f);
+      setTimeout(function () { f.remove(); }, 1300);
+      badge.classList.remove('xp-pop'); void badge.offsetWidth; badge.classList.add('xp-pop');
+    }
+    if ($('xp-left')) $('xp-left').textContent = p.xp;
   }
 
   /* 抽下一題：洗牌抽題，不連續重複同一題 */
@@ -2362,23 +2464,51 @@ var QuestionExcel = (function () {
     $('qText-' + p.side).innerHTML = esc(q.q).replace('(□)', '<span class="blank">(□)</span>');
     fitOneLine($('qText-' + p.side));
     renderPicked(p);
-    setFeedback(p, '點選需要的換算步驟，不用算出數字喔！', '');
+    setFeedback(p, '點選需要的換算步驟，選滿才判定；答對 +100 經驗值，答錯 -100 經驗值。點錯可按「⌫ 刪除」。', '');
+  }
+  /* 刪除／選項按鈕可用狀態：沒選步驟、判定中、攻擊階段都不能刪除；
+     已選滿（等刪除改答案或判定中）時選項先停用，避免多選 */
+  function paintAnswerControls(p) {
+    var q = config.questions[p.qIndex];
+    var full = !!q && p.picked.length >= q.steps.length;
+    var del = $('delete-left');
+    if (del) del.disabled = gameOver || p.locked || p.phase === 'attack' || !p.picked.length;
+    var btns = $('steps-left').querySelectorAll('.step-btn');
+    btns.forEach(function (btn) {
+      btn.disabled = gameOver || p.locked || p.phase === 'attack' || full;
+    });
   }
   function renderPicked(p) {
     var q = config.questions[p.qIndex];
     var html = '';
     for (var i = 0; i < q.steps.length; i++) {
       if (i > 0) html += '<span class="arrow">→</span>';
-      if (i < p.picked.length) html += '<span class="slot done">' + esc(p.picked[i]) + '</span>';
+      if (i < p.picked.length) html += '<span class="slot filled">' + esc(p.picked[i]) + '</span>';
       else html += '<span class="slot">？</span>';
     }
-    $('picked-' + p.side).innerHTML = html;
+    var box = $('picked-' + p.side);
+    box.className = 'picked';
+    box.innerHTML = html;
+    paintAnswerControls(p);
   }
   function showAttackPrompt(p) {
     $('qMeta-' + p.side).textContent = '可以攻擊了！';
     $('qText-left').textContent = '攻擊' + monster().name + '！';
     fitOneLine($('qText-' + p.side));
-    $('picked-' + p.side).innerHTML = '';
+    var box = $('picked-' + p.side);
+    box.className = 'picked';
+    box.innerHTML = '';
+    paintAnswerControls(p);
+  }
+  /* ⌫ 刪除：只移除最後一個已選步驟，不判定對錯，刪完可以重選 */
+  function onDelete(p) {
+    if (gameOver || p.locked || p.phase === 'attack' || !p.picked.length) return;
+    var removed = p.picked.pop();
+    sfx.erase();
+    renderPicked(p);
+    var q = config.questions[p.qIndex];
+    setFeedback(p, '已刪除「' + removed + '」，已選 ' + p.picked.length + ' / ' +
+      q.steps.length + ' 個步驟，再選一次吧！', '');
   }
   function nextQuestionSoon(p, feedbackText) {
     var token = gameToken, seq = p.qSeq;
@@ -2393,39 +2523,51 @@ var QuestionExcel = (function () {
   function onStep(p, step) {
     if (gameOver || p.locked || p.phase === 'attack') return;
     var q = config.questions[p.qIndex];
+    if (p.picked.length >= q.steps.length) return; /* 已選滿，要先按刪除才能改 */
+    /* 先累積顯示，不判定；點錯可用「⌫ 刪除」刪掉最後一步重選 */
+    p.picked.push(step);
+    renderPicked(p);
+    if (p.picked.length < q.steps.length) {
+      sfx.step();
+      setFeedback(p, '已選 ' + p.picked.length + ' / ' + q.steps.length +
+        ' 個步驟，繼續選下一個；點錯可按「⌫ 刪除」。', '');
+      return;
+    }
+    /* 選滿正確步驟數才判定對錯（順序可互換，以集合判定） */
     var remaining = q.steps.slice();
+    var allCorrect = true;
     p.picked.forEach(function (s) {
       var i = remaining.indexOf(s);
       if (i >= 0) remaining.splice(i, 1);
+      else allCorrect = false;
     });
-    if (remaining.indexOf(step) === -1) {
-      /* 答錯：連續紀錄歸零 */
+    if (!allCorrect) {
+      /* 答錯：連續紀錄歸零；已選步驟保留，按刪除改最後一步再重選 */
       sfx.wrong();
+      changeXp(p, -100);
       p.mistake = true;
       p.streak = 0;
+      $('picked-' + p.side).classList.add('wrong');
       var panel = $('player-' + p.side);
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
       if (p.phase === 'continue') {
         p.phase = 'attack';
         p.locked = false;
         showAttackPrompt(p);
-        setFeedback(p, '答錯了，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
+        setFeedback(p, '答錯了，經驗值 -100，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
         paintPlayer(p);
       } else {
-        setFeedback(p, '再想想看！' + (q.hint || '選出正確的換算步驟！'), 'bad');
+        setFeedback(p, '答錯了，經驗值 -100，再想想看！' + (q.hint || '選出正確的換算步驟！') +
+          '按「⌫ 刪除」改最後一步。', 'bad');
         paintPlayer(p);
       }
       return;
     }
-    p.picked.push(step);
-    renderPicked(p);
-    if (p.picked.length < q.steps.length) {
-      sfx.step();
-      setFeedback(p, '很好，繼續選下一個步驟！', 'good');
-      return;
-    }
     /* 答對一題 */
+    $('picked-' + p.side).classList.add('correct');
     p.locked = true;
+    paintAnswerControls(p);
+    changeXp(p, 100);
     p.correct += 1;
     p.cycle += 1;
     if (!p.mistake) p.streak += 1; else p.streak = 0;
@@ -2439,11 +2581,11 @@ var QuestionExcel = (function () {
         sfx.charge();
         showToast(teamName(p), '連續答對+攻擊力*3');
         showAttackPrompt(p);
-        setFeedback(p, '連續答對6題！可攻擊 ' + p.attacks + ' 次，快攻擊' + monster().name + '！', 'good');
+        setFeedback(p, '答對了，經驗值 +100！連續答對6題！可攻擊 ' + p.attacks + ' 次，快攻擊' + monster().name + '！', 'good');
         paintPlayer(p);
       } else {
         sfx.correct();
-        nextQuestionSoon(p, '答對了！連續答對 ' + p.streak + ' 題，再答對 ' + (6 - p.streak) + ' 題攻擊力*3！');
+        nextQuestionSoon(p, '答對了，經驗值 +100！連續答對 ' + p.streak + ' 題，再答對 ' + (6 - p.streak) + ' 題攻擊力*3！');
       }
       return;
     }
@@ -2456,18 +2598,18 @@ var QuestionExcel = (function () {
         p.attacks = 2;
         p.phase = 'continue';
         showToast(teamName(p), '連續答對+攻擊力*2');
-        nextQuestionSoon(p, '連續答對3題！可攻擊2次，繼續連對到6題變攻擊力*3，或按攻擊按鈕先出手！');
+        nextQuestionSoon(p, '答對了，經驗值 +100！連續答對3題！可攻擊2次，繼續連對到6題變攻擊力*3，或按攻擊按鈕先出手！');
       } else {
         p.attacks = 1;
         p.locked = false;
         p.phase = 'attack';
         showAttackPrompt(p);
-        setFeedback(p, '答對3題！可攻擊1次，快攻擊' + monster().name + '！', 'good');
+        setFeedback(p, '答對了，經驗值 +100！答對3題！可攻擊1次，快攻擊' + monster().name + '！', 'good');
         paintPlayer(p);
       }
     } else {
       sfx.correct();
-      nextQuestionSoon(p, '答對了！答對累積 ' + p.cycle + ' / 3，連續答對 ' + p.streak + ' 題。');
+      nextQuestionSoon(p, '答對了，經驗值 +100！答對累積 ' + p.cycle + ' / 3，連續答對 ' + p.streak + ' 題。');
     }
   }
 
@@ -2646,7 +2788,7 @@ var QuestionExcel = (function () {
     }
     $('victoryText').textContent =
       teamName(p) + '把' + m.name + '的 ' + m.hp + ' 點血量全部打光了！' +
-      '　已打倒怪獸 ' + defeatedCount + ' 隻、總答對 ' + p.correct + ' 題。' + nextText;
+      '　已打倒怪獸 ' + defeatedCount + ' 隻、總答對 ' + p.correct + ' 題、經驗值 ' + p.xp + '。' + nextText;
     $('victoryCollect').textContent =
       '📖 圖鑑收集：第' + (idx + 1) + '隻「' + m.name + '」（HP ' + m.hp + '）' +
       (already ? '（之前已收集）' : '') + '・進度 ' + count + '/8';
@@ -2715,7 +2857,8 @@ var QuestionExcel = (function () {
     $('projectile').style.opacity = '0';
     var p = players.left, foe = players.right;
     resetRound(p);
-    p.correct = 0; p.totalDmg = 0; p.deck = []; p.qIndex = -1;
+    p.correct = 0; p.totalDmg = 0; p.xp = 0; p.deck = []; p.qIndex = -1;
+    document.querySelectorAll('.xp-float').forEach(function (el) { el.remove(); });
     foe.hp = monster().hp; foe.qIndex = -1;
     ['left', 'right'].forEach(function (side) {
       var slot = $('slot-' + side);
@@ -2819,6 +2962,54 @@ var QuestionExcel = (function () {
     showToast('怪獸圖鑑', '收集已重置，從第1隻開始！');
   }
 
+  /* ================= 按鍵文字防溢出 =================
+     依格子實際寬高實測文字範圍，超出就縮小字體（平板橫向格子變矮時尤其需要）。
+     選項按鈕統一字體大小，刪除鍵另外量測。 */
+  var fitRaf = 0;
+  function textRect(el) {
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    var rect = r.getBoundingClientRect();
+    if (r.detach) r.detach();
+    return rect;
+  }
+  function fitButtonFont(btns) {
+    if (!btns.length) return;
+    btns.forEach(function (b) { b.style.fontSize = ''; });
+    var fs = parseFloat(window.getComputedStyle(btns[0]).fontSize) || 16;
+    for (var guard = 0; guard < 10; guard++) {
+      var need = fs, ok = true;
+      btns.forEach(function (b) {
+        if (!b.clientWidth || !b.clientHeight) return;
+        var rect = textRect(b);
+        var maxW = b.clientWidth - 8, maxH = b.clientHeight - 6;
+        if (rect.width > maxW || rect.height > maxH) {
+          ok = false;
+          var ratio = Math.min(rect.width > 0 ? maxW / rect.width : 1,
+                               rect.height > 0 ? maxH / rect.height : 1);
+          need = Math.min(need, Math.floor(fs * ratio * 10) / 10 - 0.2);
+        }
+      });
+      if (ok) break;
+      fs = Math.max(9, need);
+      btns.forEach(function (b) { b.style.fontSize = fs + 'px'; });
+      if (fs <= 9) break;
+    }
+  }
+  function fitStepButtons() {
+    fitRaf = 0;
+    var grid = $('steps-left');
+    if (grid && grid.clientHeight >= 8) {
+      fitButtonFont(Array.prototype.slice.call(grid.querySelectorAll('.step-btn')));
+    }
+    var del = $('delete-left');
+    if (del && del.clientHeight) fitButtonFont([del]);
+  }
+  function scheduleFit() {
+    if (fitRaf) return;
+    fitRaf = window.requestAnimationFrame(fitStepButtons);
+  }
+
   /* ================= 選項按鈕（依設定建立） ================= */
   function buildSteps() {
     var n = config.options.length;
@@ -2845,6 +3036,7 @@ var QuestionExcel = (function () {
       btn.addEventListener('click', function () { onStep(players.left, opt); });
       grid.appendChild(btn);
     });
+    scheduleFit();
   }
 
   function renderTitleAndCheat() {
@@ -3414,6 +3606,12 @@ var QuestionExcel = (function () {
   /* ================= 事件綁定 ================= */
   $('attack-left').addEventListener('click', function () { onAttack(players.left); });
   $('attackNow-left').addEventListener('click', function () { onAttackNow(players.left); });
+  $('delete-left').addEventListener('click', function () { onDelete(players.left); });
+  /* 視窗／方向／選項區大小改變時，重新量測按鍵文字是否超出框框 */
+  window.addEventListener('resize', scheduleFit);
+  window.addEventListener('orientationchange', scheduleFit);
+  if (window.ResizeObserver) new ResizeObserver(scheduleFit).observe($('steps-left'));
+  scheduleFit();
   $('name-left').addEventListener('input', function () { paintPlayer(players.left); });
 
   renderSprite($('heroLeft'), HERO, HERO_PAL);

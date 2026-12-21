@@ -135,6 +135,9 @@
     font-size: clamp(22px, 4.2vw, 42px); font-weight: 900; color: #fff; pointer-events: none;
     text-shadow: 3px 3px 0 #c1272d, 6px 6px 0 rgba(42,36,56,.8); animation: floatUp 1.15s steps(10) forwards; }
   .dmg-float.crit { color: #ffd23f; font-size: clamp(26px, 5vw, 52px); }
+  .dmg-float.exp-float { font-size: clamp(19px, 3.4vw, 34px); }
+  .dmg-float.exp-float.plus { color: #b6ff9e; text-shadow: 3px 3px 0 #1e7d32, 6px 6px 0 rgba(42,36,56,.8); }
+  .dmg-float.exp-float.minus { color: #ffd9e2; text-shadow: 3px 3px 0 #c1272d, 6px 6px 0 rgba(42,36,56,.8); }
   @keyframes floatUp { from { opacity: 1; margin-top: 8px; } to { opacity: 0; margin-top: -56px; } }
   .ko-float { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 8;
     font-size: clamp(52px, 11vw, 120px); font-weight: 900; color: #ffd23f; pointer-events: none; letter-spacing: .04em;
@@ -174,6 +177,7 @@
     min-width: 0; max-width: 100%; overflow: hidden; }
   .chip.streak { background: #fff3c4; }
   .chip.atk { background: #ffd9e2; }
+  .chip.exp { background: #ffd23f; color: #5b3a00; }
   .q-meta { text-align: center; font-weight: 900; color: #8a5a12; letter-spacing: .06em;
     font-size: clamp(11px, 1.7vw, 15px); line-height: 1.2; }
   .q-text { text-align: center; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden;
@@ -213,17 +217,18 @@
      字高（含邊框）留有餘裕，矮螢幕也不超出按鍵格子 */
   .key-btn { border: 4px solid #211d2e; background: #e3e6ea; font-weight: 900; color: #23202a;
     min-height: 0; min-width: 0; padding: 0; white-space: nowrap;
-    font-size: clamp(11px, min(4.5vw, 7dvh, 13cqw, 16cqh), 46px);
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(10px, min(4.5vw, 7dvh, 13cqw, 15cqh), 46px);
     box-shadow: 0 5px 0 #211d2e; transition: transform .05s, box-shadow .05s;
     text-shadow: 1px 1px 0 rgba(255,255,255,.8); overflow: hidden; line-height: 1; }
   .key-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #211d2e; }
   /* 0–9 與小數點統一淺灰底、深色字（同四則運算對打版）；功能鍵保留不同顏色與白字區別 */
   .key-btn.key-back { background: #7b5ea7; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3); }
   .key-btn.key-clear { background: #e07b2f; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3);
-    white-space: nowrap; font-size: clamp(11px, min(3vw, 5dvh, 9.5cqw, 15cqh), 34px); }
+    white-space: nowrap; font-size: clamp(10px, min(3vw, 5dvh, 9.5cqw, 14cqh), 34px); }
   .key-btn.key-confirm { background: #3fbf4f; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.3);
     grid-row: span 2; white-space: nowrap;
-    font-size: clamp(11px, min(3.6vw, 6dvh, 7.5cqw, 22cqh), 40px); }
+    font-size: clamp(10px, min(3.6vw, 6dvh, 7.5cqw, 20cqh), 40px); }
   .key-btn.key-zero { grid-column: span 2; }
   .attack-zone { flex: 1; min-height: 0; min-width: 0; display: none; flex-direction: column; align-items: stretch;
     justify-content: center; gap: clamp(6px,1.3dvh,14px); container-type: size; }
@@ -437,6 +442,7 @@
     .energy-row { font-size: 11.5px; gap: 5px; }
     .energy-bar { border-width: 2px; }
     .chip { border-width: 2px; font-size: 10.5px; padding: 1px 5px; }
+    .chips .score-chip { display: none; }
     .q-meta { font-size: 10.5px; }
     .q-text { font-size: 21px; min-height: 1.35em; }
     .answer-row { gap: 5px; min-height: 36px; }
@@ -472,7 +478,7 @@
   /* 平板橫向／矮螢幕再壓縮：戰場、標題列與答題區上方區塊變矮，
      把高度還給數字鍵盤，每格夠高、數字不超出格子（滿版一頁不捲動） */
   @media (min-width: 641px) and (max-height: 900px) {
-    .app { grid-template-rows: auto minmax(0, 15dvh) minmax(0, 1fr) auto; gap: 4px; }
+    .app { grid-template-rows: auto minmax(0, 14dvh) minmax(0, 1fr) auto; gap: 4px; }
     .hud { row-gap: 3px; }
     .hud h1 { font-size: clamp(17px, 3.2vw, 26px); }
     .hud button, .hud a.hud-link { min-height: 33px; padding-top: 2px; padding-bottom: 2px; }
@@ -494,7 +500,7 @@
     .cheat { padding: 2px 8px; font-size: clamp(10.5px, 1.4vw, 13px); }
   }
   @media (max-height: 700px) {
-    .app { grid-template-rows: auto minmax(0, 13dvh) minmax(0, 1fr) auto; gap: 3px; }
+    .app { grid-template-rows: auto minmax(0, 12dvh) minmax(0, 1fr) auto; gap: 3px; }
     .hud button, .hud a.hud-link { min-height: 30px; }
     .fighter-name { font-size: clamp(15px, 2.2vw, 20px); }
     .hp-bar { height: 15px; }
@@ -592,6 +598,7 @@
           <span class="energy-num" id="energyNum-left">0 / 3</span>
         </div>
         <div class="chips">
+          <span class="chip exp" id="exp-left" title="答對 +100 經驗值，答錯 -100 經驗值（最低 0）">★ 經驗值 0</span>
           <span class="chip streak" id="streak-left">連續答對 0 題</span>
           <span class="chip atk" id="attacks-left">可攻擊 0 次</span>
           <span class="chip score-chip" id="score-left">總答對 0 題</span>
@@ -635,7 +642,7 @@
       <h2 id="settingsTitle">⚙ 老師設定</h2>
       <button type="button" class="set-btn" id="closeSettingsBtn">關閉 ✕</button>
     </div>
-    <p class="hint">選好運算類型和難度，套用後立即用新題型開始新遊戲，題目會自動產生。<b>運算類型與難度會和「四則運算打怪遊戲」對打版同步</b>：在這裡改，對打版下次開啟（或另一個分頁）也會跟著變；在對打版改，這裡也會跟著變。設定存在這台裝置的瀏覽器，下次開啟自動套用。預設是九九乘法（乘法・基本），打開就能玩。</p>
+    <p class="hint">選好運算類型和難度，套用後立即用新題型開始新遊戲，題目會自動產生。<b>運算類型與難度會和「四則運算打怪遊戲」對打版同步</b>：在這裡改，對打版下次開啟（或另一個分頁）也會跟著變；在對打版改，這裡也會跟著變。設定存在這台裝置的瀏覽器，下次開啟自動套用。預設是九九乘法（乘法・基本），打開就能玩。練功房經驗值規則：<b>答對 +100 經驗值，答錯 -100 經驗值（最低 0）</b>，重新開始時經驗值歸零。</p>
 
     <section>
       <h3>1. 運算類型</h3>
@@ -1085,11 +1092,12 @@
      phase  = answer 答題中 / attack 可攻擊 / continue 挑戰連續6題
      規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
-           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。 */
+           挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。
+           經驗值 exp：答對 +100、答錯 -100（最低 0），重新開始歸零，換下一隻怪獸保留。 */
   var gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
     return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
-             correct: 0, totalDmg: 0, hp: 300, question: null, lastText: '', input: '',
+             correct: 0, exp: 0, totalDmg: 0, hp: 300, question: null, lastText: '', input: '',
              locked: false, mistake: false, tier3: false, qSeq: 0 };
   }
   var players = { left: newPlayer('left', '小勇者'), right: newPlayer('right', '怪獸') };
@@ -1160,6 +1168,7 @@
     var shown = Math.min(p.cycle, goal);
     $('energy-' + p.side).style.width = (shown / goal * 100) + '%';
     $('energyNum-' + p.side).textContent = shown + ' / ' + goal;
+    $('exp-' + p.side).textContent = '★ 經驗值 ' + p.exp;
     $('streak-' + p.side).textContent = '連續答對 ' + p.streak + ' 題';
     $('attacks-' + p.side).textContent = '可攻擊 ' + p.attacks + ' 次';
     $('score-' + p.side).textContent = '總答對 ' + p.correct + ' 題';
@@ -1174,14 +1183,17 @@
       '繼續連對到6題變攻擊力*3，或現在就攻擊！';
     $('attackNote-left').textContent =
       '第 ' + (monsterIndex + 1) + ' / ' + MONSTERS.length + ' 隻「' + monster().name +
-      '」HP ' + monster().hp + '，把血量打光就能收集牠！攻擊次數用完後重新累積答對3題。';
+      '」HP ' + monster().hp + '，把血量打光就能收集牠！攻擊次數用完後重新累積答對3題。' +
+      '答對 +100 經驗值，答錯 -100 經驗值（最低 0）。';
     paintDexCount();
     fitOneLine($('energyNum-' + p.side));
+    fitOneLine($('exp-' + p.side));
     fitOneLine($('streak-' + p.side));
     fitOneLine($('attacks-' + p.side));
     fitOneLine($('score-' + p.side));
     fitOneLine($('attack-left'));
     fitOneLine($('attackNow-left'));
+    scheduleKeypadFit();
   }
   function setFeedback(p, text, kind) {
     var el = $('feedback-' + p.side);
@@ -1371,9 +1383,53 @@
   /* 視窗尺寸改變（旋轉、縮放）後，所有數字重新依格子大小縮放 */
   function fitAllNumbers() {
     ['qText-left', 'answer-left', 'hpNum-right', 'dmgLeft', 'dmgRight',
-     'fighterSub-left', 'energyNum-left', 'streak-left', 'attacks-left',
+     'fighterSub-left', 'energyNum-left', 'exp-left', 'streak-left', 'attacks-left',
      'score-left', 'attack-left', 'attackNow-left'].forEach(function (id) {
       fitOneLine($(id));
+    });
+    fitKeypad();
+  }
+  /* 數字鍵盤依格子實際寬高縮放（平板橫向格子變矮時字自動變小，絕不超出格子）：
+     先還原 CSS 字級，再量文字實際寬高，超出格子內框就等比縮小；
+     同時字級不超過格子高度的 62%，scrollWidth/Height 也不超過格子。 */
+  function fitKeypad() {
+    var grid = $('keypad-left');
+    if (!grid || !grid.clientWidth || !grid.clientHeight) return;
+    var btns = grid.querySelectorAll('.key-btn');
+    btns.forEach(function (btn) {
+      btn.style.fontSize = '';
+      if (!btn.clientWidth || !btn.clientHeight) return;
+      var cur = parseFloat(window.getComputedStyle(btn).fontSize) || 16;
+      var cap = btn.clientHeight * 0.62;
+      if (cur > cap) { cur = cap; btn.style.fontSize = cur + 'px'; }
+      var range = document.createRange();
+      range.selectNodeContents(btn);
+      var guard = 0;
+      while (guard < 8) {
+        var tr = range.getBoundingClientRect();
+        var availW = Math.max(8, btn.clientWidth - 4);
+        var availH = Math.max(8, btn.clientHeight - 4);
+        var scale = Math.min(availW / Math.max(1, tr.width),
+                             availH / Math.max(1, tr.height), 1);
+        if (btn.scrollWidth > btn.clientWidth) {
+          scale = Math.min(scale, btn.clientWidth / btn.scrollWidth);
+        }
+        if (btn.scrollHeight > btn.clientHeight) {
+          scale = Math.min(scale, btn.clientHeight / btn.scrollHeight);
+        }
+        if (scale >= 0.999) break;
+        cur = Math.max(8, Math.floor(cur * scale * 0.98 * 10) / 10);
+        btn.style.fontSize = cur + 'px';
+        guard += 1;
+      }
+    });
+  }
+  var keypadFitRaf = 0;
+  function scheduleKeypadFit() {
+    if (keypadFitRaf) return;
+    keypadFitRaf = window.requestAnimationFrame(function () {
+      keypadFitRaf = 0;
+      fitKeypad();
     });
   }
   function renderQuestion(p) {
@@ -1441,31 +1497,37 @@
     var value = parseFloat(text);
     var q = p.question;
     if (isNaN(value) || Math.abs(value - q.answer) > 0.000001) {
-      /* 答錯：連續紀錄歸零，進度不扣，可修改重試 */
+      /* 答錯：扣 100 經驗值（最低 0），連續紀錄歸零，可修改重試（再答錯再扣） */
       sfx.wrong();
       p.mistake = true;
       p.streak = 0;
+      p.exp = Math.max(0, p.exp - 100);
+      floatExp('-100 經驗值', false);
       var panel = $('player-' + p.side);
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
       if (p.phase === 'continue') {
         p.phase = 'attack';
         p.locked = false;
         showAttackPrompt(p);
-        setFeedback(p, '答錯了，正確答案是 ' + fmtNum(q.answer) +
-          '，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
+        setFeedback(p, '答錯了，扣 100 經驗值（目前 ' + p.exp + '），正確答案是 ' +
+          fmtNum(q.answer) + '，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
         paintPlayer(p);
       } else {
-        setFeedback(p, '再想想看！' + q.hint + '可以按 ⌫ 修改後再確認。', 'bad');
+        setFeedback(p, '答錯了，扣 100 經驗值（目前 ' + p.exp + '）。再想想看！' +
+          q.hint + '可以按 ⌫ 修改後再確認。', 'bad');
         paintPlayer(p);
       }
       return;
     }
-    /* 答對一題 */
+    /* 答對一題：+100 經驗值 */
     p.locked = true;
     p.correct += 1;
+    p.exp += 100;
+    floatExp('+100 經驗值', true);
     p.cycle += 1;
     if (!p.mistake) p.streak += 1; else p.streak = 0;
     var solved = q.expr + ' ＝ ' + fmtNum(q.answer);
+    var expNote = '經驗值 +100（目前 ' + p.exp + '）！';
 
     if (p.phase === 'continue') {
       if (p.streak >= 6) {
@@ -1476,12 +1538,12 @@
         sfx.charge();
         showToast(teamName(p), '連續答對+攻擊力*3');
         showAttackPrompt(p);
-        setFeedback(p, '答對了！' + solved + '。連續答對6題！可攻擊 ' + p.attacks +
-          ' 次，快攻擊' + monster().name + '！', 'good');
+        setFeedback(p, '答對了！' + solved + '。' + expNote + '連續答對6題！可攻擊 ' +
+          p.attacks + ' 次，快攻擊' + monster().name + '！', 'good');
         paintPlayer(p);
       } else {
         sfx.correct();
-        nextQuestionSoon(p, '答對了！' + solved + '。連續答對 ' + p.streak +
+        nextQuestionSoon(p, '答對了！' + solved + '。' + expNote + '連續答對 ' + p.streak +
           ' 題，再答對 ' + (6 - p.streak) + ' 題攻擊力*3！');
       }
       return;
@@ -1495,27 +1557,33 @@
         p.attacks = 2;
         p.phase = 'continue';
         showToast(teamName(p), '連續答對+攻擊力*2');
-        nextQuestionSoon(p, '答對了！' + solved +
-          '。連續答對3題！可攻擊2次，繼續連對到6題變攻擊力*3，或按攻擊按鈕先出手！');
+        nextQuestionSoon(p, '答對了！' + solved + '。' + expNote +
+          '連續答對3題！可攻擊2次，繼續連對到6題變攻擊力*3，或按攻擊按鈕先出手！');
       } else {
         p.attacks = 1;
         p.locked = false;
         p.phase = 'attack';
         showAttackPrompt(p);
-        setFeedback(p, '答對了！' + solved + '。答對3題！可攻擊1次，快攻擊' +
+        setFeedback(p, '答對了！' + solved + '。' + expNote + '答對3題！可攻擊1次，快攻擊' +
           monster().name + '！', 'good');
         paintPlayer(p);
       }
     } else {
       sfx.correct();
-      nextQuestionSoon(p, '答對了！' + solved + '。答對累積 ' + p.cycle +
+      nextQuestionSoon(p, '答對了！' + solved + '。' + expNote + '答對累積 ' + p.cycle +
         ' / 3，連續答對 ' + p.streak + ' 題。');
     }
   }
 
-  function floatDamage(victim, text, crit) {
+  /* 經驗值浮字：跳在小勇者上方，答對綠色 +100、答錯紅色 -100 */
+  function floatExp(text, good) {
+    floatDamage(players.left, text, false,
+      'exp-float ' + (good ? 'plus' : 'minus'));
+  }
+  function floatDamage(victim, text, crit, extraCls) {
     var d = document.createElement('div');
-    d.className = 'dmg-float' + (crit ? ' crit' : '');
+    d.className = 'dmg-float' + (crit ? ' crit' : '') +
+      (extraCls ? ' ' + extraCls : '');
     d.textContent = text;
     $('slot-' + victim.side).appendChild(d);
     /* 傷害數字不超出戰場：太寬先縮小，再把位置夾回戰場內 */
@@ -1764,7 +1832,7 @@
         '恭喜' + teamName(p) + '打倒最後一隻「' + beaten.name + '」（HP ' + beaten.hp + '），' +
         (isNew ? '收集進怪獸圖鑑！' : '牠已經在怪獸圖鑑裡了！') +
         '圖鑑進度 ' + count + ' / ' + MONSTERS.length + '，全部收集完成，太厲害了！' +
-        '總答對 ' + p.correct + ' 題。可以重新挑戰，從第 1 隻再練一次！';
+        '總答對 ' + p.correct + ' 題、經驗值 ' + p.exp + '。可以重新挑戰，從第 1 隻再練一次！';
       $('rematchBtn').textContent = '重新挑戰（從第1隻開始）';
     } else {
       $('victoryTitle').textContent = '恭喜' + teamName(p) + '打倒' + beaten.name + '！';
@@ -1773,7 +1841,8 @@
         beaten.hp + ' 點血量全部打光了！' +
         (isNew ? '「' + beaten.name + '」已收集進怪獸圖鑑！'
                : '「' + beaten.name + '」已經在怪獸圖鑑裡了！') +
-        '圖鑑進度 ' + count + ' / ' + MONSTERS.length + '、總答對 ' + p.correct + ' 題。' +
+        '圖鑑進度 ' + count + ' / ' + MONSTERS.length + '、總答對 ' + p.correct +
+        ' 題、經驗值 ' + p.exp + '。' +
         '下一隻是「' + next.name + '」（HP ' + next.hp + '），繼續練功吧！';
       $('rematchBtn').textContent = '換下一隻怪獸，繼續練！';
     }
@@ -1833,7 +1902,7 @@
     $('projectile').style.opacity = '0';
     var p = players.left, foe = players.right;
     resetRound(p);
-    p.correct = 0; p.totalDmg = 0; p.question = null; p.lastText = '';
+    p.correct = 0; p.exp = 0; p.totalDmg = 0; p.question = null; p.lastText = '';
     foe.hp = currentMaxHp();
     ['left', 'right'].forEach(function (side) {
       var slot = $('slot-' + side);
@@ -1874,6 +1943,7 @@
       });
       grid.appendChild(btn);
     });
+    scheduleKeypadFit();
   }
 
   function renderTitleAndCheat() {
@@ -1960,6 +2030,8 @@
     if (dexOverlay) dexOverlay.classList.remove('show');
     var cloneDexCount = clone.querySelector('#dexCount');
     if (cloneDexCount) cloneDexCount.textContent = '0/' + MONSTERS.length;
+    var cloneExp = clone.querySelector('#exp-left');
+    if (cloneExp) cloneExp.textContent = '★ 經驗值 0';
     var victory = clone.querySelector('#victory');
     if (victory) {
       victory.classList.remove('show');
@@ -2493,6 +2565,12 @@
         return makeQuestion(op || config.operation, diff || config.difficulty);
       },
       getConfig: function () { return deepCopy(config); },
+      getState: function () {
+        var p = players.left;
+        return { exp: p.exp, correct: p.correct, streak: p.streak,
+                 cycle: p.cycle, attacks: p.attacks, phase: p.phase,
+                 monsterIndex: monsterIndex, collected: collectedCount() };
+      },
       storageKeys: {
         shared: SHARED_STORAGE_KEY,
         mirror: MIRROR_STORAGE_KEY,
