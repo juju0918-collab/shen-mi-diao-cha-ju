@@ -134,6 +134,7 @@
     font-size: clamp(26px, 4.8vw, 48px); font-weight: 900; color: #fff; pointer-events: none;
     text-shadow: 3px 3px 0 #c1272d, 6px 6px 0 rgba(42,36,56,.8); animation: floatUp 1.15s steps(10) forwards; }
   .dmg-float.crit { color: #ffd23f; font-size: clamp(32px, 6vw, 60px); }
+  .dmg-float.heal { color: #3dff73; text-shadow: 3px 3px 0 #146b2d, 6px 6px 0 rgba(42,36,56,.8); }
   @keyframes floatUp { from { opacity: 1; margin-top: 8px; } to { opacity: 0; margin-top: -56px; } }
   .ko-float { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 8;
     font-size: clamp(52px, 11vw, 120px); font-weight: 900; color: #ffd23f; pointer-events: none; letter-spacing: .04em;
@@ -581,7 +582,7 @@
     <section class="panel player left" id="player-left" aria-label="練習玩家">
       <div class="player-head">
         <input class="team-name" id="name-left" value="小勇者" maxlength="12" placeholder="輸入你的名字" aria-label="你的名字" autocomplete="off" />
-        <div class="xp-badge" id="xpBadge-left" title="答對 +100 經驗值，答錯 -100 經驗值（最低 0）"><span>★ 經驗值</span><span class="xp-num" id="xp-left">0</span></div>
+        <div class="xp-badge" id="xpBadge-left" title="答對 +100 經驗值；答錯 -100 經驗值（最低 0），怪獸回血 +100（滿血不回血）"><span>★ 經驗值</span><span class="xp-num" id="xp-left">0</span></div>
       </div>
       <div class="status-row">
         <div class="energy-row"><span class="energy-label">答對累積</span>
@@ -2308,7 +2309,8 @@ var QuestionExcel = (function () {
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
            挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。
      經驗值 xp：答對一題 +100，選滿步驟判定答錯 -100（最低 0，不為負）；
-     換下一隻怪獸保留，重新開始歸零。 */
+     答錯同時怪獸回血 +100，上限為該怪獸滿血（滿血不回血）；
+     換下一隻怪獸保留經驗值，重新開始歸零。 */
   var gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
     return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0, xp: 0,
@@ -2421,6 +2423,16 @@ var QuestionExcel = (function () {
     }
     if ($('xp-left')) $('xp-left').textContent = p.xp;
   }
+  /* 答錯回血：怪獸 +100，上限為該怪獸滿血（滿血不回血）；
+     回傳實際回血量，怪獸上方跳綠色「+100 回血」浮字（接近滿血時顯示實際量） */
+  function healMonsterOnWrong() {
+    var foe = players.right;
+    var healed = Math.min(100, monsterMaxHp() - foe.hp);
+    if (healed <= 0) return 0;
+    foe.hp += healed;
+    floatDamage(foe, '+' + healed + ' 回血', false, true);
+    return healed;
+  }
 
   /* 抽下一題：洗牌抽題，不連續重複同一題 */
   function drawQuestion(p) {
@@ -2464,7 +2476,7 @@ var QuestionExcel = (function () {
     $('qText-' + p.side).innerHTML = esc(q.q).replace('(□)', '<span class="blank">(□)</span>');
     fitOneLine($('qText-' + p.side));
     renderPicked(p);
-    setFeedback(p, '點選需要的換算步驟，選滿才判定；答對 +100 經驗值，答錯 -100 經驗值。點錯可按「⌫ 刪除」。', '');
+    setFeedback(p, '點選需要的換算步驟，選滿才判定；答對 +100 經驗值，答錯 -100 經驗值、怪獸回血 +100（滿血不回）。點錯可按「⌫ 刪除」。', '');
   }
   /* 刪除／選項按鈕可用狀態：沒選步驟、判定中、攻擊階段都不能刪除；
      已選滿（等刪除改答案或判定中）時選項先停用，避免多選 */
@@ -2545,6 +2557,10 @@ var QuestionExcel = (function () {
       /* 答錯：連續紀錄歸零；已選步驟保留，按刪除改最後一步再重選 */
       sfx.wrong();
       changeXp(p, -100);
+      var healed = healMonsterOnWrong();
+      var healText = healed > 0
+        ? monster().name + '回血 +' + healed + '！'
+        : monster().name + '已滿血，沒有回血。';
       p.mistake = true;
       p.streak = 0;
       $('picked-' + p.side).classList.add('wrong');
@@ -2554,10 +2570,10 @@ var QuestionExcel = (function () {
         p.phase = 'attack';
         p.locked = false;
         showAttackPrompt(p);
-        setFeedback(p, '答錯了，經驗值 -100，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
+        setFeedback(p, '答錯了，經驗值 -100，' + healText + '連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
         paintPlayer(p);
       } else {
-        setFeedback(p, '答錯了，經驗值 -100，再想想看！' + (q.hint || '選出正確的換算步驟！') +
+        setFeedback(p, '答錯了，經驗值 -100，' + healText + '再想想看！' + (q.hint || '選出正確的換算步驟！') +
           '按「⌫ 刪除」改最後一步。', 'bad');
         paintPlayer(p);
       }
@@ -2613,9 +2629,9 @@ var QuestionExcel = (function () {
     }
   }
 
-  function floatDamage(victim, text, crit) {
+  function floatDamage(victim, text, crit, heal) {
     var d = document.createElement('div');
-    d.className = 'dmg-float' + (crit ? ' crit' : '');
+    d.className = 'dmg-float' + (crit ? ' crit' : '') + (heal ? ' heal' : '');
     d.textContent = text;
     $('slot-' + victim.side).appendChild(d);
     setTimeout(function () { d.remove(); }, 1250);

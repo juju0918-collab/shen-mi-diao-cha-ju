@@ -138,6 +138,7 @@
   .dmg-float.exp-float { font-size: clamp(19px, 3.4vw, 34px); }
   .dmg-float.exp-float.plus { color: #b6ff9e; text-shadow: 3px 3px 0 #1e7d32, 6px 6px 0 rgba(42,36,56,.8); }
   .dmg-float.exp-float.minus { color: #ffd9e2; text-shadow: 3px 3px 0 #c1272d, 6px 6px 0 rgba(42,36,56,.8); }
+  .dmg-float.heal-float { color: #b6ff9e; text-shadow: 3px 3px 0 #1e7d32, 6px 6px 0 rgba(42,36,56,.8); }
   @keyframes floatUp { from { opacity: 1; margin-top: 8px; } to { opacity: 0; margin-top: -56px; } }
   .ko-float { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 8;
     font-size: clamp(52px, 11vw, 120px); font-weight: 900; color: #ffd23f; pointer-events: none; letter-spacing: .04em;
@@ -598,7 +599,7 @@
           <span class="energy-num" id="energyNum-left">0 / 3</span>
         </div>
         <div class="chips">
-          <span class="chip exp" id="exp-left" title="答對 +100 經驗值，答錯 -100 經驗值（最低 0）">★ 經驗值 0</span>
+          <span class="chip exp" id="exp-left" title="答對 +100 經驗值，答錯 -100 經驗值（最低 0），怪獸回血 +100（滿血不回）">★ 經驗值 0</span>
           <span class="chip streak" id="streak-left">連續答對 0 題</span>
           <span class="chip atk" id="attacks-left">可攻擊 0 次</span>
           <span class="chip score-chip" id="score-left">總答對 0 題</span>
@@ -642,7 +643,7 @@
       <h2 id="settingsTitle">⚙ 老師設定</h2>
       <button type="button" class="set-btn" id="closeSettingsBtn">關閉 ✕</button>
     </div>
-    <p class="hint">選好運算類型和難度，套用後立即用新題型開始新遊戲，題目會自動產生。<b>運算類型與難度會和「四則運算打怪遊戲」對打版同步</b>：在這裡改，對打版下次開啟（或另一個分頁）也會跟著變；在對打版改，這裡也會跟著變。設定存在這台裝置的瀏覽器，下次開啟自動套用。預設是九九乘法（乘法・基本），打開就能玩。練功房經驗值規則：<b>答對 +100 經驗值，答錯 -100 經驗值（最低 0）</b>，重新開始時經驗值歸零。</p>
+    <p class="hint">選好運算類型和難度，套用後立即用新題型開始新遊戲，題目會自動產生。<b>運算類型與難度會和「四則運算打怪遊戲」對打版同步</b>：在這裡改，對打版下次開啟（或另一個分頁）也會跟著變；在對打版改，這裡也會跟著變。設定存在這台裝置的瀏覽器，下次開啟自動套用。預設是九九乘法（乘法・基本），打開就能玩。練功房經驗值規則：<b>答對 +100 經驗值，答錯 -100 經驗值（最低 0），怪獸回血 +100（上限為該怪獸滿血，滿血不回）</b>，重新開始時經驗值歸零。</p>
 
     <section>
       <h3>1. 運算類型</h3>
@@ -1093,7 +1094,8 @@
      規則：答對3題（不需連續）攻擊1次；連續答對3題攻擊2次並跳小視窗；
            連續3題後自動繼續挑戰連續6題（也可按攻擊按鈕先出手），達成攻擊3次並跳小視窗；
            挑戰中答錯，連續紀錄歸零，回到攻擊頁用已獲得的次數。
-           經驗值 exp：答對 +100、答錯 -100（最低 0），重新開始歸零，換下一隻怪獸保留。 */
+           經驗值 exp：答對 +100、答錯 -100（最低 0），重新開始歸零，換下一隻怪獸保留。
+           答錯時怪獸回血 +100，上限為該怪獸滿血；滿血不回。 */
   var gameOver = false, gameToken = 0, attackLock = false;
   function newPlayer(side, label) {
     return { side: side, label: label, phase: 'answer', cycle: 0, streak: 0, attacks: 0,
@@ -1184,7 +1186,7 @@
     $('attackNote-left').textContent =
       '第 ' + (monsterIndex + 1) + ' / ' + MONSTERS.length + ' 隻「' + monster().name +
       '」HP ' + monster().hp + '，把血量打光就能收集牠！攻擊次數用完後重新累積答對3題。' +
-      '答對 +100 經驗值，答錯 -100 經驗值（最低 0）。';
+      '答對 +100 經驗值，答錯 -100 經驗值（最低 0），怪獸回血 +100（滿血不回）。';
     paintDexCount();
     fitOneLine($('energyNum-' + p.side));
     fitOneLine($('exp-' + p.side));
@@ -1497,24 +1499,39 @@
     var value = parseFloat(text);
     var q = p.question;
     if (isNaN(value) || Math.abs(value - q.answer) > 0.000001) {
-      /* 答錯：扣 100 經驗值（最低 0），連續紀錄歸零，可修改重試（再答錯再扣） */
+      /* 答錯：扣 100 經驗值（最低 0），怪獸回血 +100（上限為該怪獸滿血，滿血不回），
+         連續紀錄歸零，可修改重試（再答錯再扣、再回血） */
       sfx.wrong();
       p.mistake = true;
       p.streak = 0;
       p.exp = Math.max(0, p.exp - 100);
       floatExp('-100 經驗值', false);
+      var foe = other(p);
+      var maxHp = currentMaxHp();
+      var healed = Math.min(100, Math.max(0, maxHp - foe.hp));
+      var healNote;
+      if (healed > 0) {
+        foe.hp += healed;
+        p.totalDmg = Math.max(0, p.totalDmg - healed);
+        /* 一般情況跳「+100 回血」；接近滿血時顯示實際回血量，不超過滿血 */
+        floatHeal('+' + healed + ' 回血');
+        healNote = '怪獸回血 +' + healed + '（目前 ' + foe.hp + ' / ' + maxHp + '）';
+      } else {
+        healNote = '怪獸已滿血，不回血（目前 ' + foe.hp + ' / ' + maxHp + '）';
+      }
       var panel = $('player-' + p.side);
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
       if (p.phase === 'continue') {
         p.phase = 'attack';
         p.locked = false;
         showAttackPrompt(p);
-        setFeedback(p, '答錯了，扣 100 經驗值（目前 ' + p.exp + '），正確答案是 ' +
-          fmtNum(q.answer) + '，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
+        setFeedback(p, '答錯了，扣 100 經驗值（目前 ' + p.exp + '），' + healNote +
+          '，正確答案是 ' + fmtNum(q.answer) +
+          '，連續挑戰結束！先用目前的 ' + p.attacks + ' 次攻擊吧！', 'bad');
         paintPlayer(p);
       } else {
-        setFeedback(p, '答錯了，扣 100 經驗值（目前 ' + p.exp + '）。再想想看！' +
-          q.hint + '可以按 ⌫ 修改後再確認。', 'bad');
+        setFeedback(p, '答錯了，扣 100 經驗值（目前 ' + p.exp + '），' + healNote +
+          '。再想想看！' + q.hint + '可以按 ⌫ 修改後再確認。', 'bad');
         paintPlayer(p);
       }
       return;
@@ -1579,6 +1596,10 @@
   function floatExp(text, good) {
     floatDamage(players.left, text, false,
       'exp-float ' + (good ? 'plus' : 'minus'));
+  }
+  /* 怪獸回血浮字：答錯時跳在怪獸上方，綠色「+100 回血」（滿血不跳） */
+  function floatHeal(text) {
+    floatDamage(players.right, text, false, 'exp-float heal-float');
   }
   function floatDamage(victim, text, crit, extraCls) {
     var d = document.createElement('div');
