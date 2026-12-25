@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <!-- 預設小圖示：薄荷綠圓角方塊＋粉紅座號圓圈＋黃色勾勾 -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='15' fill='%237fd1ba' stroke='%235a4033' stroke-width='4'/%3E%3Ccircle cx='30' cy='35' r='17' fill='%23f4a7bc' stroke='%235a4033' stroke-width='3.5'/%3E%3Ccircle cx='47' cy='17' r='11' fill='%23ffd93d' stroke='%235a4033' stroke-width='3'/%3E%3Cpath d='M41.5 17.5 L45.5 21 L52.5 13' fill='none' stroke='%237a5200' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <title>作業訂正追蹤板</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #fdf3df;
+        --surface: #fffdf8;
+        --ink: #4a3428;
+        --brown: #5a4033;
+        --muted: #8a6d5c;
+        --line: #e3cdb2;
+        --mint: #58b89e;
+        --mint-dark: #3d9480;
+        --amber-ink: #9a6206;
+        --amber-bg: #fef3c7;
+        --danger: #b91c1c;
+        --danger-soft: #fdecec;
+        --bottom-safe: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        /* 滿版：只留小邊距，內容撐滿整個視窗寬度 */
+        --page-pad: 16px;
+        /* 座號圓圈：上限 84px，並依視窗高度縮放，讓任務 1、2 第一屏看得完整 */
+        --circle-size: min(84px, 8.4vh, calc((50vw - 96px) / 6));
+      }
+      @media (max-width: 760px) {
+        :root {
+          --page-pad: 12px;
+          --circle-size: min(72px, calc((100vw - 108px) / 6));
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-size: 18px;
+        color: var(--ink);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        background-color: var(--bg);
+        background-image:
+          radial-gradient(rgba(232, 190, 140, 0.55) 1.7px, transparent 1.8px),
+          radial-gradient(rgba(244, 214, 175, 0.6) 1.4px, transparent 1.5px);
+        background-size: 28px 28px, 28px 28px;
+        background-position: 0 0, 14px 14px;
+        padding-bottom: var(--bottom-safe);
+      }
+      button { font-family: inherit; cursor: pointer; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 3px solid #7db8e8;
+        outline-offset: 2px;
+      }
+
+      /* ---------- Header（滿版） ---------- */
+      .app-header { width: 100%; padding: 16px var(--page-pad) 2px; }
+      .header-inner { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+      .header-text { flex: 1 1 360px; min-width: 0; }
+      .title-row { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+      .class-name {
+        margin: 0;
+        font-size: clamp(2.1rem, 3.6vw, 3.1rem);
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+      .date-pill {
+        flex: none;
+        padding: 7px 22px;
+        border-radius: 999px;
+        border: 3px solid var(--brown);
+        background: #dcf3ec;
+        color: var(--ink);
+        font-size: clamp(1.25rem, 1.7vw, 1.55rem);
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        box-shadow: 0 3px 0 rgba(90, 64, 51, 0.35);
+      }
+      .header-sub { margin: 4px 0 0; font-size: clamp(1.08rem, 1.35vw, 1.28rem); color: var(--muted); font-weight: 500; }
+      .header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+      .btn-header {
+        min-height: 60px;
+        padding: 11px 24px;
+        border-radius: 999px;
+        border: 3px solid var(--brown);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: clamp(1.18rem, 1.5vw, 1.42rem);
+        font-weight: 900;
+        box-shadow: 0 3px 0 rgba(90, 64, 51, 0.55);
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+      }
+      .btn-header:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(90, 64, 51, 0.55); }
+      .btn-header:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(90, 64, 51, 0.55); }
+      .btn-header.is-off { background: #f3e7d7; color: var(--muted); border-style: dashed; }
+
+      .storage-warning { display: none; width: 100%; margin: 14px 0 0; padding: 0 var(--page-pad); }
+      .storage-warning.show { display: block; }
+      .storage-warning p {
+        margin: 0; padding: 12px 16px; border-radius: 16px;
+        border: 2px solid var(--amber-ink);
+        background: var(--amber-bg); color: var(--amber-ink);
+        font-weight: 700; font-size: 1.15rem;
+      }
+
+      /* ---------- Board / task cards（滿版） ---------- */
+      .board-wrap { width: 100%; padding: 28px var(--page-pad) 4px; }
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        /* 靠左排列：奇數張卡的最後一張在左欄（任務 1 正下方），不要置中 */
+        justify-content: flex-start;
+        gap: 36px 28px;
+        align-items: flex-start;
+      }
+      @media (max-width: 760px) {
+        .board { gap: 34px; }
+        .board-wrap { padding: 28px var(--page-pad) 4px; }
+        .app-header { padding: 14px var(--page-pad) 2px; }
+        .date-pill { font-size: 1.12rem; padding: 5px 16px; }
+        .btn-header { min-height: 54px; padding: 9px 18px; }
+      }
+
+      .box {
+        --theme: #f4a7bc;
+        --theme-pill: #ef8fab;
+        --theme-soft: #ffe6ee;
+        position: relative;
+        /* 每行最多 2 張：任務 1、2 第一行，3、4 第二行，依此類推。
+           滿版撐滿半個視窗寬；單張在最後一行時寬度與左欄相同、靠左對齊 */
+        flex: 0 1 calc(50% - 14px);
+        min-width: 0;
+        background: var(--surface);
+        border: 3px solid var(--brown);
+        border-radius: 30px;
+        box-shadow: 0 6px 0 rgba(90, 64, 51, 0.35);
+        padding: 28px clamp(18px, 2vw, 34px) 0;
+      }
+      @media (max-width: 760px) {
+        .box { flex-basis: 100%; }
+      }
+      .box.theme-0 { --theme: #f4a7bc; --theme-pill: #ef8fab; --theme-soft: #ffe6ee; }
+      .box.theme-1 { --theme: #7fd1ba; --theme-pill: #57bfa4; --theme-soft: #dcf3ec; }
+      .box.theme-2 { --theme: #93c6ef; --theme-pill: #6fabdf; --theme-soft: #e1effc; }
+
+      .task-pill {
+        position: absolute;
+        top: -19px;
+        left: 26px;
+        padding: 5px 26px;
+        border-radius: 999px;
+        border: 3px solid var(--brown);
+        background: var(--theme-pill);
+        color: #fff;
+        font-size: clamp(1.12rem, 1.45vw, 1.38rem);
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-shadow: 0 1px 0 rgba(90, 64, 51, 0.35);
+      }
+      .btn-gear {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        border: 2.5px solid var(--line);
+        background: #fff;
+        color: var(--muted);
+        font-size: 1.45rem;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .btn-gear:hover { border-color: var(--brown); color: var(--ink); transform: rotate(30deg); }
+      .btn-gear:active { transform: scale(0.92); }
+
+      .box-title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px 12px;
+        flex-wrap: wrap;
+        padding-right: 60px;
+      }
+      .box-title {
+        margin: 0;
+        font-size: clamp(2rem, 3.1vw, 2.7rem);
+        font-weight: 900;
+        line-height: 1.25;
+        letter-spacing: 0.02em;
+        overflow-wrap: anywhere;
+      }
+      .tag-pill {
+        flex: none;
+        padding: 4px 17px;
+        border-radius: 999px;
+        border: 2.5px solid var(--brown);
+        background: var(--theme-soft);
+        font-size: clamp(1.05rem, 1.3vw, 1.22rem);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .type-pill {
+        flex: none;
+        padding: 4px 14px;
+        border-radius: 999px;
+        border: 2px dashed #c9ab8d;
+        color: var(--muted);
+        font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .progress-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .done-label { flex: none; font-size: clamp(1.22rem, 1.55vw, 1.48rem); font-weight: 700; padding-bottom: 1px; white-space: nowrap; }
+      .done-label .done-count {
+        font-family: "Baloo 2", "Noto Sans TC", sans-serif;
+        font-size: clamp(1.85rem, 2.4vw, 2.3rem);
+        font-weight: 800;
+        line-height: 1;
+      }
+      .done-label .done-total { color: var(--muted); }
+      .progress-wrap { position: relative; flex: 1 1 auto; min-width: 60px; padding-top: 28px; }
+      .animal {
+        position: absolute;
+        bottom: 16px;
+        left: 0;
+        font-size: 1.7rem;
+        line-height: 1;
+        transform: translateX(-50%);
+        transition: left 0.4s ease;
+        pointer-events: none;
+      }
+      .progress {
+        height: 21px;
+        border: 3px solid var(--brown);
+        border-radius: 999px;
+        background: #fff8ec;
+        overflow: hidden;
+      }
+      .progress-bar {
+        height: 100%;
+        border-radius: 999px;
+        background: repeating-linear-gradient(
+          -45deg,
+          #6fcbb2 0 12px,
+          #93dcc6 12px 24px
+        );
+        transition: width 0.4s ease;
+      }
+      .flag { flex: none; padding-bottom: 2px; line-height: 0; }
+      .flag svg { width: 25px; height: 42px; }
+
+      .box-body { padding: 16px 0; }
+      .box-note {
+        margin: 0 0 14px; padding: 11px 16px; border-radius: 14px;
+        background: var(--amber-bg); color: var(--amber-ink);
+        font-size: 1.12rem; font-weight: 500;
+      }
+      .circles {
+        display: grid;
+        /* 圓圈上限 84px（見 --circle-size），每列 6 個，依視窗高度縮放 */
+        grid-template-columns: repeat(6, minmax(0, var(--circle-size)));
+        justify-content: center;
+        gap: clamp(9px, 1vw, 15px);
+      }
+      .seat-circle {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        border: 3px solid var(--brown);
+        background: #fff;
+        color: var(--ink);
+        font-family: "Baloo 2", "Noto Sans TC", sans-serif;
+        /* 數字隨圓圈等比放大 */
+        font-size: calc(var(--circle-size) * 0.35);
+        font-weight: 800;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        box-shadow: 0 3px 0 rgba(90, 64, 51, 0.3);
+        transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.12s ease;
+      }
+      .seat-circle:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgba(90, 64, 51, 0.3); }
+      .seat-circle:active { transform: scale(0.92); box-shadow: 0 1px 0 rgba(90, 64, 51, 0.3); }
+      .seat-circle.is-done { background: var(--theme); }
+      .seat-circle .check {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        border: 2.5px solid var(--brown);
+        background: #ffd93d;
+        color: #7a5200;
+        font-family: "Noto Sans TC", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 900;
+        display: none;
+        place-items: center;
+        line-height: 1;
+      }
+      .seat-circle.is-done .check { display: grid; animation: pop 0.25s ease; }
+      @keyframes pop {
+        0% { transform: scale(0.3); }
+        60% { transform: scale(1.3); }
+        100% { transform: scale(1); }
+      }
+      .seat-circle--missing { border-style: dashed; border-color: var(--amber-ink); background: #fff8e6; color: var(--amber-ink); }
+      .seat-circle--missing.is-done { background: #f6d98a; }
+
+      .box-empty {
+        padding: 28px 14px;
+        text-align: center;
+        color: var(--muted);
+        font-size: clamp(1.18rem, 1.5vw, 1.38rem);
+        line-height: 1.8;
+        border: 2.5px dashed var(--line);
+        border-radius: 20px;
+        background: #fffaf0;
+      }
+      .box-empty strong { color: var(--ink); }
+
+      .box-foot {
+        border-top: 2.5px dashed var(--line);
+        padding: 13px 2px 15px;
+        color: var(--muted);
+        font-size: clamp(1.16rem, 1.45vw, 1.36rem);
+        font-weight: 500;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+      }
+      .box-foot .foot-seats { color: var(--ink); font-weight: 700; }
+      .box-foot--done { color: var(--mint-dark); font-weight: 900; font-size: clamp(1.3rem, 1.6vw, 1.5rem); text-align: center; }
+
+      .board-empty {
+        flex: 1 1 100%;
+        margin-top: 10px;
+        padding: clamp(36px, 6vh, 64px) 20px;
+        text-align: center;
+        color: var(--muted);
+        background: rgba(255, 253, 248, 0.85);
+        border: 3px dashed var(--line);
+        border-radius: 30px;
+      }
+      .board-empty .empty-icon { line-height: 0; margin-bottom: 14px; }
+      .board-empty .empty-icon svg { width: 84px; height: 84px; }
+      .board-empty .empty-title {
+        margin: 0 0 8px; color: var(--ink);
+        font-size: clamp(1.7rem, 2.6vw, 2.2rem); font-weight: 900; line-height: 1.4;
+      }
+      .board-empty .empty-sub { margin: 0; font-size: clamp(1.18rem, 1.6vw, 1.4rem); line-height: 1.85; }
+      .board-empty .empty-sub b { color: var(--ink); }
+
+      /* ---------- Add box row ---------- */
+      .add-row {
+        width: 100%;
+        padding: 28px var(--page-pad) 44px;
+        display: flex;
+        gap: 28px;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      @media (max-width: 760px) {
+        .add-row { gap: 16px; padding: 24px var(--page-pad) 38px; }
+      }
+      .btn-add {
+        flex: 0 1 calc(50% - 14px);
+        min-height: 92px;
+        padding: 14px 18px;
+        border-radius: 24px;
+        border: 3.5px dashed var(--brown);
+        font-size: clamp(1.45rem, 1.9vw, 1.75rem);
+        font-weight: 900;
+        color: var(--ink);
+        box-shadow: 0 4px 0 rgba(90, 64, 51, 0.35);
+        transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.12s ease;
+      }
+      .btn-add small {
+        display: block; margin-top: 4px;
+        font-size: clamp(1.02rem, 1.25vw, 1.18rem); font-weight: 700; color: var(--muted);
+      }
+      .btn-add--all { background: #e1effc; }
+      .btn-add--correction { background: #ffe6ee; }
+      .btn-add--all:hover { background: #cfe6fa; transform: translateY(-2px); }
+      .btn-add--correction:hover { background: #ffd9e5; transform: translateY(-2px); }
+      .btn-add:active { transform: scale(0.98); }
+      @media (max-width: 760px) {
+        .btn-add { flex-basis: 100%; min-height: 68px; }
+      }
+
+      /* ---------- Modals ---------- */
+      .modal-backdrop {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(74, 52, 40, 0.5);
+        display: none; align-items: center; justify-content: center;
+        padding: 16px;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        width: 100%; max-width: 780px;
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        background: var(--surface); color: var(--ink);
+        border: 3px solid var(--brown);
+        border-radius: 28px;
+        box-shadow: 0 6px 0 rgba(90, 64, 51, 0.45);
+        padding: 30px clamp(20px, 3vw, 36px) 24px;
+      }
+      .modal h2 { margin: 0 0 8px; font-size: clamp(1.75rem, 2.6vw, 2.1rem); font-weight: 900; }
+      .modal .modal-sub { margin: 0 0 20px; color: var(--muted); font-size: 1.2rem; line-height: 1.65; }
+      .field { margin-bottom: 20px; }
+      .field label { display: block; margin-bottom: 9px; font-size: 1.28rem; font-weight: 700; }
+      .field .hint { margin: 7px 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.65; }
+      .field input[type="text"], .field textarea {
+        width: 100%; padding: 14px 16px;
+        border: 2.5px solid var(--line); border-radius: 16px;
+        background: #fff; color: var(--ink);
+        font-family: inherit; font-size: 1.25rem; line-height: 1.6;
+      }
+      .field textarea { resize: vertical; min-height: 120px; }
+      .field input:focus, .field textarea:focus {
+        border-color: var(--mint); outline: none;
+        box-shadow: 0 0 0 3px #dcf3ec;
+      }
+      .preview {
+        border: 2.5px dashed var(--line); border-radius: 16px;
+        padding: 14px 16px; background: #fffaf0;
+      }
+      .preview-count { font-weight: 900; font-size: 1.24rem; }
+      .preview-warn { margin-top: 7px; color: var(--amber-ink); font-size: 1.1rem; line-height: 1.65; }
+      .preview-chips {
+        margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px;
+        max-height: 168px; overflow-y: auto;
+      }
+      .preview-chip {
+        padding: 4px 14px; border-radius: 999px;
+        background: #fff; border: 2px solid var(--line);
+        font-size: 1.12rem; font-weight: 500;
+      }
+      .preview-chip b { color: var(--mint-dark); margin-right: 4px; }
+
+      .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+      .modal-actions .spacer { flex: 1; }
+      .btn {
+        min-height: 62px; padding: 13px 30px;
+        border-radius: 999px; border: 3px solid var(--brown);
+        background: #fff; color: var(--ink);
+        font-size: 1.28rem; font-weight: 900;
+        box-shadow: 0 3px 0 rgba(90, 64, 51, 0.5);
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+      }
+      .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(90, 64, 51, 0.5); }
+      .btn-primary { background: var(--mint); color: #fff; }
+      .btn-primary:hover { background: var(--mint-dark); }
+      .btn-danger-ghost { border-color: transparent; box-shadow: none; color: var(--danger); }
+      .btn-danger-ghost:hover { background: var(--danger-soft); }
+      .btn-danger-solid { background: var(--danger); border-color: var(--brown); color: #fff; }
+      .btn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; }
+      .modal-divider { border: none; border-top: 2px dashed var(--line); margin: 22px 0 0; }
+
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(22px + var(--bottom-safe));
+        transform: translate(-50%, 24px);
+        z-index: 60;
+        max-width: calc(100vw - 32px);
+        padding: 15px 26px;
+        border-radius: 999px;
+        border: 3px solid var(--brown);
+        background: #fffdf8;
+        color: var(--ink);
+        font-size: 1.24rem;
+        font-weight: 700;
+        box-shadow: 0 4px 0 rgba(90, 64, 51, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+        text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .toast-msg { overflow-wrap: anywhere; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .seat-circle, .progress-bar, .animal, .toast, .btn, .btn-header, .btn-gear { transition: none; }
+        .seat-circle.is-done .check { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-text">
+          <div class="title-row">
+            <h1 class="class-name" id="className">作業訂正追蹤板</h1>
+            <span class="date-pill" id="datePill"></span>
+          </div>
+          <p class="header-sub" id="headerSub"></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-header" id="btnSync" aria-label="同步碼設定">☁ 同步</button>
+          <button type="button" class="btn-header" id="btnSound" aria-pressed="true" aria-label="關閉點按聲音">🔊 聲音開</button>
+          <button type="button" class="btn-header" id="btnGlobalSettings">⚙ 設定</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="storage-warning" id="storageWarning" role="alert">
+      <p>⚠ 這台裝置的瀏覽器目前無法儲存資料，重新整理或關閉後，名單與進度可能會消失。建議改用平常上課的電腦瀏覽器開啟，並避免使用無痕模式。</p>
+    </div>
+
+    <main class="board-wrap">
+      <div class="board" id="board"></div>
+    </main>
+
+    <div class="add-row">
+      <button type="button" class="btn-add btn-add--all" id="btnAddAll">＋ 新增全班框<small>顯示全班座號，點一下代表完成</small></button>
+      <button type="button" class="btn-add btn-add--correction" id="btnAddCorrection">＋ 新增訂正框<small>只顯示需要訂正的座號</small></button>
+    </div>
+
+    <!-- 全域設定 -->
+    <div class="modal-backdrop" id="globalModal" role="dialog" aria-modal="true" aria-labelledby="globalModalTitle">
+      <div class="modal">
+        <h2 id="globalModalTitle">班級設定</h2>
+        <p class="modal-sub">設定一次就好：班級名稱與全班名單會存在雲端，手機和電腦輸入同一組同步碼，就看到同一份資料。</p>
+
+        <div class="field">
+          <label for="inputClassName">班級名稱</label>
+          <input type="text" id="inputClassName" placeholder="例如：三年二班" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="inputRoster">匯入全班座號姓名</label>
+          <textarea id="inputRoster" rows="9" spellcheck="false"
+            placeholder="一行一位，座號在前、姓名在後，例如「1 王小明」。直接把名單貼上來即可。"></textarea>
+          <p class="hint">支援格式：「1 王小明」「01、王小明」「1,王小明」，或從 Excel 直接複製貼上（座號與姓名不同欄也可以）。只貼姓名也可以，會自動依序編座號。</p>
+        </div>
+
+        <div class="preview" id="rosterPreview" aria-live="polite"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger-ghost" id="btnClearAll">清除全部資料</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="globalModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnSaveGlobal">儲存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 框設定 -->
+    <div class="modal-backdrop" id="boxModal" role="dialog" aria-modal="true" aria-labelledby="boxModalTitle">
+      <div class="modal">
+        <h2 id="boxModalTitle">框設定</h2>
+        <p class="modal-sub" id="boxModalSub"></p>
+
+        <div class="field">
+          <label for="inputBoxTitle">作業名稱</label>
+          <input type="text" id="inputBoxTitle" placeholder="例如：國語習作" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="inputBoxTag">小標籤（選填）</label>
+          <input type="text" id="inputBoxTag" placeholder="例如：第8課、p.24-25、第3單元" autocomplete="off" />
+          <p class="hint">會顯示在作業名稱旁邊的小藥丸裡。</p>
+        </div>
+
+        <div class="field" id="seatsField">
+          <label for="inputBoxSeats">訂正座號</label>
+          <textarea id="inputBoxSeats" rows="3" spellcheck="false"
+            placeholder="例如：3, 5, 8（也可輸入 3-8 表示連續座號）"></textarea>
+          <p class="hint">輸入需要訂正的座號，儲存後會出現對應的座號圓圈。可用逗號、頓號、空格分隔。</p>
+          <div class="preview" id="seatsPreview" style="margin-top: 10px" aria-live="polite"></div>
+        </div>
+
+        <hr class="modal-divider" />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger-ghost" id="btnDeleteBox">刪除此框</button>
+          <button type="button" class="btn" id="btnResetBox">重置此框</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="boxModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnSaveBox">儲存</button>
+        </div>
+      </div>
+    </div>
+
+
+
+    <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+      <div class="modal">
+        <h2 id="syncModalTitle">雲端同步碼</h2>
+        <p class="modal-sub">手機和電腦輸入同一組同步碼，就會看到同一份名單與訂正進度。同步碼就是鑰匙，請不要公開分享。</p>
+        <div class="field">
+          <label for="syncCodeInput">同步碼</label>
+          <input type="text" id="syncCodeInput" autocomplete="off" spellcheck="false" style="width:100%;font-size:1.1rem;padding:.6rem;border-radius:.6rem;border:2px solid #d8cdb8;">
+        </div>
+        <p class="modal-sub" id="syncStatusText"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnCopySync">複製同步碼</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn" data-close="syncModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnApplySync">使用這組同步碼</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span class="toast-msg" id="toastMsg"></span>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var STORAGE_KEY = "zuoye-dingzheng-board-v1";
+        var storageOK = true;
+        var needsMigrationSave = false;
+        var ANIMALS = ["🐰", "🐥", "🐱"];
+
+        /* ---------------- State ---------------- */
+        function uid() {
+          return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        }
+        function defaultState() {
+          return {
+            version: 4,
+            className: "",
+            roster: [],
+            soundOn: true,
+            /* 預設不放任何任務框：由使用者自由決定先新增全班框或訂正框，
+               新增後任務編號從 1 開始依序編 */
+            boxes: []
+          };
+        }
+        function sanitize(raw) {
+          var s = defaultState();
+          if (!raw || typeof raw !== "object") return s;
+          if (typeof raw.className === "string") s.className = raw.className;
+          if (typeof raw.soundOn === "boolean") s.soundOn = raw.soundOn;
+          if (Array.isArray(raw.roster)) {
+            s.roster = raw.roster
+              .filter(function (r) { return r && isFinite(r.seat) && typeof r.name === "string" && r.name.trim(); })
+              .map(function (r) { return { seat: Math.round(r.seat), name: r.name.trim() }; })
+              .sort(function (a, b) { return a.seat - b.seat; });
+          }
+          if (Array.isArray(raw.boxes)) {
+            s.boxes = raw.boxes
+              .filter(function (b) { return b && (b.type === "correction" || b.type === "all"); })
+              .map(function (b) {
+                return {
+                  id: typeof b.id === "string" && b.id ? b.id : uid(),
+                  type: b.type,
+                  title: typeof b.title === "string" ? b.title : "",
+                  tag: typeof b.tag === "string" ? b.tag : "",
+                  seats: Array.isArray(b.seats) ? b.seats.filter(isFinite).map(Math.round) : [],
+                  done: Array.isArray(b.done) ? b.done.filter(isFinite).map(Math.round) : [],
+                  _wasWide: !!b.wide
+                };
+              });
+          }
+          /* 一次性遷移（v2）：舊版下方寬版的第三個框若仍是未使用的預設框，自動移除 */
+          if (raw.version !== 2 && raw.version !== 3 && raw.version !== 4) {
+            var third = s.boxes[2];
+            if (
+              third &&
+              third._wasWide &&
+              third.type === "correction" &&
+              (third.title.trim() === "" || third.title.trim() === "作業訂正") &&
+              third.seats.length === 0 &&
+              third.done.length === 0
+            ) {
+              s.boxes.splice(2, 1);
+            }
+          }
+          /* 一次性遷移（v3）：任務 1 與任務 2 左右對調——前兩張卡順序互換一次，
+             之後版本旗標更新，不會每次開啟都換；新增的卡仍接在後面 */
+          if (raw.version !== 3 && raw.version !== 4) {
+            needsMigrationSave = true;
+            if (Array.isArray(raw.boxes) && s.boxes.length >= 2) {
+              var firstBox = s.boxes[0];
+              s.boxes[0] = s.boxes[1];
+              s.boxes[1] = firstBox;
+            }
+          }
+          /* 一次性遷移（v4）：預設改為空白——仍未使用的預設框
+             （預設標題、無小標籤、無座號、無完成紀錄）自動移除；
+             已實際設定過的框（自訂標題／標籤／座號／完成紀錄）一律保留 */
+          if (raw.version !== 4) {
+            needsMigrationSave = true;
+            s.boxes = s.boxes.filter(function (b) {
+              var title = (b.title || "").trim();
+              var unusedDefault =
+                (title === "" || title === "全班作業" || title === "作業訂正") &&
+                (b.tag || "").trim() === "" &&
+                b.seats.length === 0 &&
+                b.done.length === 0;
+              return !unusedDefault;
+            });
+          }
+          s.boxes.forEach(function (b) { delete b._wasWide; });
+          return s;
+        }
+        function load() {
+          try {
+            var text = window.localStorage.getItem(STORAGE_KEY);
+            if (!text) return defaultState();
+            return sanitize(JSON.parse(text));
+          } catch (e) {
+            storageOK = false;
+            return defaultState();
+          }
+        }
+        var state = load();
+
+        var SUPABASE_URL = "https://wnncvkhjjamgumciqzus.supabase.co";
+        var SUPABASE_KEY = "sb_publishable_l3XurWmMCPzH1d6MOA1QeQ_HXs5a36q";
+        var SYNC_CODE_KEY = "zuoye-dingzheng-sync-code";
+        var syncTimer = null;
+        var lastCloudJSON = "";
+        function getSyncCode() {
+          var code = "";
+          try { code = window.localStorage.getItem(SYNC_CODE_KEY) || ""; } catch (e) {}
+          if (!code) {
+            var bytes = new Uint8Array(16);
+            if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+            else for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+            code = Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+            try { window.localStorage.setItem(SYNC_CODE_KEY, code); } catch (e) {}
+          }
+          return code;
+        }
+        function rpc(name, payload) {
+          return fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+            method: "POST",
+            headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).then(function (r) {
+            if (!r.ok) throw new Error("sync " + r.status);
+            return r.text();
+          }).then(function (t) { return t ? JSON.parse(t) : null; });
+        }
+        function setSyncLabel(text) {
+          var btn = document.getElementById("btnSync");
+          if (btn) btn.textContent = text;
+          var st = document.getElementById("syncStatusText");
+          if (st) st.textContent = text.replace("☁ ", "目前狀態：");
+        }
+        function pushCloud() {
+          var json = JSON.stringify(state);
+          if (json === lastCloudJSON) return;
+          setSyncLabel("☁ 同步中…");
+          rpc("save_board", { p_code: getSyncCode(), p_data: state }).then(function () {
+            lastCloudJSON = json;
+            setSyncLabel("☁ 已同步");
+          }).catch(function () { setSyncLabel("☁ 同步失敗"); });
+        }
+        function pullCloud(announce) {
+          return rpc("get_board", { p_code: getSyncCode() }).then(function (data) {
+            if (data && typeof data === "object" && Object.keys(data).length) {
+              var incoming = sanitize(data);
+              var json = JSON.stringify(incoming);
+              if (json !== JSON.stringify(state)) {
+                state = incoming;
+                lastCloudJSON = json;
+                try { window.localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+                renderAll();
+                if (announce) showToast("☁ 已載入雲端資料");
+              } else {
+                lastCloudJSON = json;
+              }
+            } else {
+              lastCloudJSON = "";
+              pushCloud();
+            }
+            setSyncLabel("☁ 已同步");
+          }).catch(function () { setSyncLabel("☁ 同步失敗"); });
+        }
+        function save() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            if (!storageOK) { storageOK = true; updateStorageWarning(); }
+          } catch (e) {
+            storageOK = false;
+            updateStorageWarning();
+          }
+          if (syncTimer) clearTimeout(syncTimer);
+          syncTimer = setTimeout(pushCloud, 600);
+          return true;
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+          pullCloud(false);
+          setInterval(function () { if (!document.hidden) pullCloud(false); }, 15000);
+          document.addEventListener("visibilitychange", function () { if (!document.hidden) pullCloud(false); });
+        });
+        function updateStorageWarning() {
+          document.getElementById("storageWarning").classList.toggle("show", !storageOK);
+        }
+
+        /* ---------------- Utils ---------------- */
+        function esc(s) {
+          return String(s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function normalizeDigits(s) {
+          return String(s).replace(/[０-９]/g, function (c) {
+            return String.fromCharCode(c.charCodeAt(0) - 0xfee0);
+          });
+        }
+        function rosterMap() {
+          var map = {};
+          state.roster.forEach(function (r) { map[r.seat] = r.name; });
+          return map;
+        }
+        function findBox(id) {
+          for (var i = 0; i < state.boxes.length; i++) {
+            if (state.boxes[i].id === id) return state.boxes[i];
+          }
+          return null;
+        }
+        function boxIndex(id) {
+          for (var i = 0; i < state.boxes.length; i++) {
+            if (state.boxes[i].id === id) return i;
+          }
+          return 0;
+        }
+
+        /* 解析全班名單：一行一位，支援「1 王小明」「01、王小明」「1,王小明」「1\t王小明」，純姓名自動編號 */
+        function parseRoster(text) {
+          var lines = normalizeDigits(text).split(/\r?\n/);
+          var explicit = {};
+          var nameOnly = [];
+          var skipped = [];
+          var dupCount = 0;
+          lines.forEach(function (rawLine) {
+            var line = rawLine.trim();
+            if (!line) return;
+            var m = line.match(/^(\d{1,3})\s*[、,，.．:：\-—\t ]*\s*(.+?)\s*$/);
+            if (m) {
+              var seat = parseInt(m[1], 10);
+              var name = m[2].replace(/^[、,，.．:：\-—\s]+/, "").trim();
+              if (!name || seat <= 0) { skipped.push(line); return; }
+              if (explicit.hasOwnProperty(seat)) dupCount++;
+              explicit[seat] = name;
+            } else if (/^\d+$/.test(line)) {
+              skipped.push(line);
+            } else {
+              nameOnly.push(line.replace(/^[、,，.．:：\-—\s]+/, "").trim());
+            }
+          });
+          var students = Object.keys(explicit).map(function (k) {
+            return { seat: parseInt(k, 10), name: explicit[k] };
+          });
+          var used = {};
+          students.forEach(function (s) { used[s.seat] = true; });
+          var next = 1;
+          nameOnly.forEach(function (name) {
+            if (!name) return;
+            while (used[next]) next++;
+            used[next] = true;
+            students.push({ seat: next, name: name });
+            next++;
+          });
+          students.sort(function (a, b) { return a.seat - b.seat; });
+          return { students: students, skipped: skipped, dupCount: dupCount };
+        }
+
+        /* 解析訂正座號：3,5,8 / 3 5 8 / 3、5、8 / 3-8 */
+        function parseSeats(text) {
+          var tokens = normalizeDigits(text).split(/[,，、;；\s]+/).filter(Boolean);
+          var seats = {};
+          var invalid = [];
+          tokens.forEach(function (tok) {
+            var range = tok.match(/^(\d+)\s*[-~～]\s*(\d+)$/);
+            if (range) {
+              var a = parseInt(range[1], 10), b = parseInt(range[2], 10);
+              if (a > b) { var t = a; a = b; b = t; }
+              if (b - a > 200) { invalid.push(tok); return; }
+              for (var i = a; i <= b; i++) if (i > 0) seats[i] = true;
+            } else if (/^\d+$/.test(tok)) {
+              var n = parseInt(tok, 10);
+              if (n > 0) seats[n] = true; else invalid.push(tok);
+            } else {
+              invalid.push(tok);
+            }
+          });
+          return {
+            seats: Object.keys(seats).map(Number).sort(function (a, b) { return a - b; }),
+            invalid: invalid
+          };
+        }
+
+        /* ---------------- Sound (WebAudio 合成，不需音檔) ---------------- */
+        var audioCtx = null;
+        function ensureAudio() {
+          if (!state.soundOn) return null;
+          try {
+            if (!audioCtx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return null;
+              audioCtx = new AC();
+            }
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            return audioCtx;
+          } catch (e) {
+            return null;
+          }
+        }
+        function tone(freqFrom, freqTo, duration, delay, type, volume) {
+          var ctx = ensureAudio();
+          if (!ctx) return;
+          var t0 = ctx.currentTime + (delay || 0);
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freqFrom, t0);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(freqTo, 1), t0 + duration);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(volume || 0.16, t0 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.02);
+        }
+        /* 標記完成：音高往上跳的輕脆 pop；取消：音高往下，聽得出差別 */
+        function playPop(done) {
+          if (done) tone(660, 990, 0.13, 0, "sine", 0.18);
+          else tone(520, 340, 0.11, 0, "sine", 0.13);
+        }
+        /* 整張卡全部完成：一小段愉快的上行音 */
+        function playComplete() {
+          tone(659, 659, 0.16, 0, "triangle", 0.16);
+          tone(784, 784, 0.16, 0.1, "triangle", 0.16);
+          tone(1047, 1047, 0.28, 0.2, "triangle", 0.18);
+        }
+        function renderSoundToggle() {
+          var btn = document.getElementById("btnSound");
+          btn.textContent = state.soundOn ? "🔊 聲音開" : "🔇 聲音關";
+          btn.setAttribute("aria-pressed", String(state.soundOn));
+          btn.setAttribute("aria-label", state.soundOn ? "關閉點按聲音" : "開啟點按聲音");
+          btn.classList.toggle("is-off", !state.soundOn);
+        }
+        document.getElementById("btnSound").addEventListener("click", function () {
+          state.soundOn = !state.soundOn;
+          save();
+          renderSoundToggle();
+          if (state.soundOn) playPop(true);
+          showToast(state.soundOn ? "🔊 點按聲音已開啟" : "🔇 點按聲音已關閉");
+        });
+
+        /* ---------------- 當天日期與星期 ---------------- */
+        function updateDatePill() {
+          var now = new Date();
+          var weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+          document.getElementById("datePill").textContent =
+            "📅 " + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + weekdays[now.getDay()];
+        }
+
+        /* ---------------- Rendering ---------------- */
+        var boardEl = document.getElementById("board");
+
+        function boxStudents(box) {
+          var map = rosterMap();
+          if (box.type === "all") {
+            return state.roster.map(function (r) { return { seat: r.seat, name: r.name }; });
+          }
+          return box.seats.map(function (seat) {
+            return { seat: seat, name: map.hasOwnProperty(seat) ? map[seat] : null };
+          });
+        }
+        function boxCounts(box) {
+          var students = boxStudents(box);
+          var doneSet = {};
+          box.done.forEach(function (s) { doneSet[s] = true; });
+          var remainingSeats = students
+            .filter(function (s) { return !doneSet[s.seat]; })
+            .map(function (s) { return s.seat; });
+          return {
+            total: students.length,
+            completed: students.length - remainingSeats.length,
+            remainingSeats: remainingSeats,
+            doneSet: doneSet,
+            students: students
+          };
+        }
+        function defaultTitle(box) {
+          return box.type === "all" ? "全班作業" : "作業訂正";
+        }
+        function footHTML(counts) {
+          if (counts.total === 0) return "還沒開始，設定好之後就會出現座號圓圈。";
+          if (counts.remainingSeats.length === 0) return "全部完成了，太棒了！🎉";
+          return (
+            "還沒完成：<span class=\"foot-seats\">" +
+            counts.remainingSeats.join("、") +
+            "</span>（" + counts.remainingSeats.length + "人）"
+          );
+        }
+        var FLAG_SVG =
+          '<svg width="20" height="34" viewBox="0 0 20 34" aria-hidden="true">' +
+          '<line x1="3" y1="2" x2="3" y2="33" stroke="#5a4033" stroke-width="2.5" stroke-linecap="round"/>' +
+          '<path d="M4 3 L19 8 L4 14 Z" fill="#ffc93d" stroke="#5a4033" stroke-width="2" stroke-linejoin="round"/>' +
+          "</svg>";
+
+        function boxHTML(box, index) {
+          var counts = boxCounts(box);
+          var title = box.title.trim() || defaultTitle(box);
+          var tag = (box.tag || "").trim();
+          var pct = counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0;
+          var animalLeft = "clamp(14px, " + pct + "%, calc(100% - 14px))";
+
+          var body = "";
+          var rosterEmpty = state.roster.length === 0;
+          if (box.type === "all" && rosterEmpty) {
+            body =
+              '<div class="box-empty">尚未匯入全班名單。<br />點右上角 <strong>「⚙ 設定」</strong> 貼上座號姓名，<br />這裡就會自動出現全班的座號圓圈。</div>';
+          } else if (box.type === "correction" && box.seats.length === 0) {
+            body = rosterEmpty
+              ? '<div class="box-empty">尚未匯入全班名單。<br />先點右上角 <strong>「⚙ 設定」</strong> 匯入座號姓名，<br />再點此卡右上角的 <strong>⚙</strong> 輸入需要訂正的座號。</div>'
+              : '<div class="box-empty">尚未設定訂正座號。<br />點此卡右上角的 <strong>⚙</strong>，<br />輸入需要訂正的座號（例如 3, 5, 8）。</div>';
+          } else {
+            var note = "";
+            if (box.type === "correction" && rosterEmpty) {
+              note = '<p class="box-note">尚未匯入全班名單，圓圈只顯示座號。點右上角「⚙ 設定」匯入後，停留圓圈就能看到姓名。</p>';
+            }
+            var circles = counts.students.map(function (s) {
+              var done = !!counts.doneSet[s.seat];
+              var label = s.seat + " 號" + (s.name ? " " + s.name : "（未找到姓名）");
+              return (
+                '<button type="button" class="seat-circle' +
+                (done ? " is-done" : "") +
+                (s.name ? "" : " seat-circle--missing") +
+                '" data-seat="' + s.seat + '"' +
+                ' title="' + esc(label) + '"' +
+                ' aria-pressed="' + done + '"' +
+                ' aria-label="' + esc(label + (done ? "，已完成，點選可取消" : "，尚未完成，點選代表完成")) + '">' +
+                s.seat +
+                '<span class="check" aria-hidden="true">✓</span></button>'
+              );
+            }).join("");
+            body = note + '<div class="circles">' + circles + "</div>";
+          }
+
+          return (
+            '<section class="box theme-' + (index % 3) + '" data-box-id="' + box.id + '">' +
+            '<span class="task-pill">任務 ' + (index + 1) + "</span>" +
+            '<button type="button" class="btn-gear" data-action="box-settings" aria-label="設定「' +
+            esc(title) + '」" title="設定">⚙</button>' +
+            '<div class="box-title-row"><h2 class="box-title">' + esc(title) + "</h2>" +
+            (tag ? '<span class="tag-pill">' + esc(tag) + "</span>" : "") +
+            '<span class="type-pill">' + (box.type === "all" ? "全班" : "訂正名單") + "</span></div>" +
+            '<div class="progress-row">' +
+            '<span class="done-label">已完成 <span class="done-count">' + counts.completed +
+            '</span> <span class="done-total">/ ' + counts.total + "</span></span>" +
+            '<div class="progress-wrap">' +
+            '<span class="animal" aria-hidden="true" style="left:' + animalLeft + '">' +
+            ANIMALS[index % 3] + "</span>" +
+            '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>' +
+            "</div>" +
+            '<span class="flag" aria-hidden="true">' + FLAG_SVG + "</span>" +
+            "</div>" +
+            '<div class="box-body">' + body + "</div>" +
+            '<footer class="box-foot' +
+            (counts.total > 0 && counts.remainingSeats.length === 0 ? " box-foot--done" : "") +
+            '">' + footHTML(counts) + "</footer>" +
+            "</section>"
+          );
+        }
+
+        var ICON_SVG =
+          '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+          '<rect x="4" y="4" width="56" height="56" rx="15" fill="#7fd1ba" stroke="#5a4033" stroke-width="4"/>' +
+          '<circle cx="30" cy="35" r="17" fill="#f4a7bc" stroke="#5a4033" stroke-width="3.5"/>' +
+          '<circle cx="47" cy="17" r="11" fill="#ffd93d" stroke="#5a4033" stroke-width="3"/>' +
+          '<path d="M41.5 17.5 L45.5 21 L52.5 13" fill="none" stroke="#7a5200" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+          "</svg>";
+        function renderBoard() {
+          if (state.boxes.length === 0) {
+            boardEl.innerHTML =
+              '<div class="board-empty">' +
+              '<div class="empty-icon">' + ICON_SVG + "</div>" +
+              '<p class="empty-title">還沒有任務，點下方按鈕新增第一個吧！</p>' +
+              '<p class="empty-sub">左邊 <b>「＋ 新增全班框」</b> 會顯示全班座號；' +
+              '右邊 <b>「＋ 新增訂正框」</b> 只顯示需要訂正的座號。<br />' +
+              "想先加哪一種都可以，之後還能再新增更多任務框。</p></div>";
+            return;
+          }
+          boardEl.innerHTML = state.boxes.map(function (box, i) { return boxHTML(box, i); }).join("");
+        }
+        function renderBox(boxId) {
+          var box = findBox(boxId);
+          var section = boardEl.querySelector('[data-box-id="' + boxId + '"]');
+          if (!box || !section) { renderBoard(); return; }
+          var tmp = document.createElement("div");
+          tmp.innerHTML = boxHTML(box, boxIndex(boxId));
+          section.replaceWith(tmp.firstChild);
+        }
+        function renderHeader() {
+          var name = state.className.trim();
+          document.getElementById("className").textContent = name || "作業訂正追蹤板";
+          document.title = name ? name + "｜作業訂正追蹤板" : "作業訂正追蹤板";
+          document.getElementById("headerSub").textContent =
+            state.boxes.length === 0
+              ? (state.roster.length > 0
+                  ? "全班 " + state.roster.length + " 人 · 點下方按鈕，新增第一個全班框或訂正框"
+                  : "先點右上角「⚙ 設定」匯入全班座號姓名，再點下方按鈕新增任務框")
+              : state.roster.length > 0
+                ? "全班 " + state.roster.length + " 人 · 點一下座號圓圈代表完成，再點一下可取消"
+                : "先點右上角「⚙ 設定」匯入全班座號姓名，就能開始追蹤訂正進度";
+        }
+        function renderAll() {
+          renderHeader();
+          renderSoundToggle();
+          renderBoard();
+        }
+
+        /* 點圓圈後只更新該卡的計數、進度條與底部名單 */
+        function refreshBoxChrome(section, box) {
+          var counts = boxCounts(box);
+          var pct = counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0;
+          var countEl = section.querySelector(".done-count");
+          if (countEl) countEl.textContent = counts.completed;
+          var bar = section.querySelector(".progress-bar");
+          if (bar) bar.style.width = pct + "%";
+          var animal = section.querySelector(".animal");
+          if (animal) animal.style.left = "clamp(14px, " + pct + "%, calc(100% - 14px))";
+          var foot = section.querySelector(".box-foot");
+          if (foot) {
+            foot.innerHTML = footHTML(counts);
+            foot.classList.toggle(
+              "box-foot--done",
+              counts.total > 0 && counts.remainingSeats.length === 0
+            );
+          }
+          return counts;
+        }
+
+        /* ---------------- Toast ---------------- */
+        var toastEl = document.getElementById("toast");
+        var toastMsg = document.getElementById("toastMsg");
+        var toastTimer = null;
+        function showToast(msg, duration) {
+          toastMsg.textContent = msg;
+          toastEl.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, duration || 4500);
+        }
+
+        /* ---------------- Circle click: toggle done ---------------- */
+        boardEl.addEventListener("click", function (e) {
+          var section = e.target.closest("[data-box-id]");
+          if (!section) return;
+          var boxId = section.getAttribute("data-box-id");
+          var box = findBox(boxId);
+          if (!box) return;
+
+          if (e.target.closest('[data-action="box-settings"]')) {
+            openBoxSettings(boxId);
+            return;
+          }
+          var circle = e.target.closest(".seat-circle");
+          if (!circle) return;
+          var seat = parseInt(circle.getAttribute("data-seat"), 10);
+          var map = rosterMap();
+          var label = seat + " 號" + (map[seat] ? " " + map[seat] : "（未找到姓名）");
+          var nowDone;
+          if (box.done.indexOf(seat) !== -1) {
+            box.done = box.done.filter(function (s) { return s !== seat; });
+            nowDone = false;
+          } else {
+            box.done.push(seat);
+            nowDone = true;
+          }
+          save();
+          circle.classList.toggle("is-done", nowDone);
+          circle.setAttribute("aria-pressed", String(nowDone));
+          circle.setAttribute(
+            "aria-label",
+            label + (nowDone ? "，已完成，點選可取消" : "，尚未完成，點選代表完成")
+          );
+          var counts = refreshBoxChrome(section, box);
+          playPop(nowDone);
+          if (nowDone && counts.total > 0 && counts.remainingSeats.length === 0) {
+            setTimeout(playComplete, 140);
+            showToast("🎉「" + (box.title.trim() || defaultTitle(box)) + "」全部完成了，太棒了！");
+          }
+        });
+
+        /* ---------------- Modals ---------------- */
+        function openModal(id) { document.getElementById(id).classList.add("open"); }
+        function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+        document.querySelectorAll("[data-close]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            closeModal(btn.getAttribute("data-close"));
+          });
+        });
+        document.querySelectorAll(".modal-backdrop").forEach(function (backdrop) {
+          backdrop.addEventListener("click", function (e) {
+            if (e.target === backdrop) backdrop.classList.remove("open");
+          });
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            document.querySelectorAll(".modal-backdrop.open").forEach(function (m) {
+              m.classList.remove("open");
+            });
+          }
+        });
+
+        /* 二次確認：第一次點擊進入待確認狀態，4 秒內再點一次才執行 */
+        function makeArmable(btn, armedText, onConfirm) {
+          var original = btn.textContent;
+          var timer = null;
+          function disarm() {
+            btn.textContent = original;
+            btn.classList.remove("btn-danger-solid");
+            btn.classList.add("btn-danger-ghost");
+            if (timer) { clearTimeout(timer); timer = null; }
+          }
+          btn.addEventListener("click", function () {
+            if (timer) {
+              disarm();
+              onConfirm();
+            } else {
+              btn.textContent = armedText;
+              btn.classList.remove("btn-danger-ghost");
+              btn.classList.add("btn-danger-solid");
+              timer = setTimeout(disarm, 4000);
+            }
+          });
+          return disarm;
+        }
+
+        /* ---------------- Global settings ---------------- */
+        var inputClassName = document.getElementById("inputClassName");
+        var inputRoster = document.getElementById("inputRoster");
+        var rosterPreview = document.getElementById("rosterPreview");
+
+        function updateRosterPreview() {
+          var text = inputRoster.value;
+          var parsed = parseRoster(text);
+          var html = "";
+          if (!text.trim()) {
+            html = '<div class="preview-count">尚未輸入名單</div>';
+            if (state.roster.length > 0) {
+              html += '<div class="preview-warn">目前已儲存全班 ' + state.roster.length +
+                " 人；若清空後儲存，名單將被移除。</div>";
+            }
+          } else {
+            html = '<div class="preview-count">已解析 ' + parsed.students.length + " 人</div>";
+            if (parsed.dupCount > 0) {
+              html += '<div class="preview-warn">有 ' + parsed.dupCount +
+                " 個座號重複，已保留最後一筆。</div>";
+            }
+            if (parsed.skipped.length > 0) {
+              html += '<div class="preview-warn">有 ' + parsed.skipped.length +
+                " 行無法解析，將略過：" + esc(parsed.skipped.slice(0, 3).join("、")) +
+                (parsed.skipped.length > 3 ? "…" : "") + "</div>";
+            }
+            if (parsed.students.length > 0) {
+              html += '<div class="preview-chips">' + parsed.students.map(function (s) {
+                return '<span class="preview-chip"><b>' + s.seat + "</b>" + esc(s.name) + "</span>";
+              }).join("") + "</div>";
+            }
+          }
+          rosterPreview.innerHTML = html;
+          return parsed;
+        }
+        inputRoster.addEventListener("input", updateRosterPreview);
+
+        var disarmClearAll = makeArmable(
+          document.getElementById("btnClearAll"),
+          "確定清除全部資料？再按一次",
+          function () {
+            state = defaultState();
+            try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+            save();
+            renderAll();
+            closeModal("globalModal");
+            showToast("已清除全部資料，回到初始狀態");
+          }
+        );
+
+        document.getElementById("btnGlobalSettings").addEventListener("click", function () {
+          disarmClearAll();
+          inputClassName.value = state.className;
+          inputRoster.value = state.roster.map(function (r) {
+            return r.seat + " " + r.name;
+          }).join("\n");
+          updateRosterPreview();
+          openModal("globalModal");
+          setTimeout(function () { inputClassName.focus(); }, 50);
+        });
+
+        document.getElementById("btnSaveGlobal").addEventListener("click", function () {
+          var parsed = parseRoster(inputRoster.value);
+          if (inputRoster.value.trim() && parsed.students.length === 0) {
+            showToast("名單無法解析，請確認格式：一行一位，座號在前、姓名在後");
+            return;
+          }
+          state.className = inputClassName.value.trim();
+          state.roster = parsed.students;
+          var ok = save();
+          renderAll();
+          closeModal("globalModal");
+          showToast(
+            ok
+              ? "已儲存" + (state.roster.length ? "，全班共 " + state.roster.length + " 人" : "")
+              : "已套用，但這台裝置無法儲存，重新整理後可能會消失"
+          );
+        });
+
+        /* ---------------- Box settings ---------------- */
+        var editingBoxId = null;
+        var inputBoxTitle = document.getElementById("inputBoxTitle");
+        var inputBoxTag = document.getElementById("inputBoxTag");
+        var inputBoxSeats = document.getElementById("inputBoxSeats");
+        var seatsField = document.getElementById("seatsField");
+        var seatsPreview = document.getElementById("seatsPreview");
+
+        function updateSeatsPreview() {
+          var parsed = parseSeats(inputBoxSeats.value);
+          var map = rosterMap();
+          var missing = parsed.seats.filter(function (s) { return !map.hasOwnProperty(s); });
+          var html;
+          if (!inputBoxSeats.value.trim()) {
+            html = '<div class="preview-count">尚未輸入訂正座號</div>';
+          } else {
+            html = '<div class="preview-count">共 ' + parsed.seats.length + " 人需要訂正</div>";
+            if (parsed.seats.length > 0) {
+              html += '<div class="preview-chips">' + parsed.seats.map(function (s) {
+                return '<span class="preview-chip"><b>' + s + "</b>" +
+                  esc(map[s] || "未找到姓名") + "</span>";
+              }).join("") + "</div>";
+            }
+            if (missing.length > 0 && state.roster.length > 0) {
+              html += '<div class="preview-warn">座號 ' + missing.join("、") +
+                " 在全班名單中找不到姓名，圓圈將以虛線標示。</div>";
+            }
+            if (missing.length > 0 && state.roster.length === 0) {
+              html += '<div class="preview-warn">尚未匯入全班名單，圓圈將只顯示座號；匯入後停留圓圈即可看到姓名。</div>';
+            }
+            if (parsed.invalid.length > 0) {
+              html += '<div class="preview-warn">無法辨識，已略過：' +
+                esc(parsed.invalid.slice(0, 5).join("、")) + "</div>";
+            }
+          }
+          seatsPreview.innerHTML = html;
+          return parsed;
+        }
+        inputBoxSeats.addEventListener("input", updateSeatsPreview);
+
+        var disarmDeleteBox = makeArmable(
+          document.getElementById("btnDeleteBox"),
+          "確定刪除此框？再按一次",
+          function () {
+            state.boxes = state.boxes.filter(function (b) { return b.id !== editingBoxId; });
+            save();
+            renderBoard();
+            closeModal("boxModal");
+            showToast("已刪除此框");
+          }
+        );
+
+        function openBoxSettings(boxId) {
+          var box = findBox(boxId);
+          if (!box) return;
+          editingBoxId = boxId;
+          disarmDeleteBox();
+          document.getElementById("boxModalTitle").textContent =
+            box.type === "all" ? "全班框設定" : "訂正框設定";
+          document.getElementById("boxModalSub").textContent =
+            box.type === "all"
+              ? "這個框會顯示全班學生的座號圓圈，點一下代表完成，再點一下可取消。"
+              : "輸入作業名稱與需要訂正的座號，儲存後出現座號圓圈，點一下代表完成，再點一下可取消。";
+          inputBoxTitle.value = box.title;
+          inputBoxTag.value = box.tag || "";
+          seatsField.style.display = box.type === "correction" ? "" : "none";
+          inputBoxSeats.value = box.seats.join(", ");
+          updateSeatsPreview();
+          openModal("boxModal");
+          setTimeout(function () { inputBoxTitle.focus(); }, 50);
+        }
+
+        document.getElementById("btnSaveBox").addEventListener("click", function () {
+          var box = findBox(editingBoxId);
+          if (!box) { closeModal("boxModal"); return; }
+          box.title = inputBoxTitle.value.trim();
+          box.tag = inputBoxTag.value.trim();
+          if (box.type === "correction") {
+            box.seats = parseSeats(inputBoxSeats.value).seats;
+            var seatSet = {};
+            box.seats.forEach(function (s) { seatSet[s] = true; });
+            box.done = box.done.filter(function (s) { return seatSet[s]; });
+          }
+          save();
+          renderBox(box.id);
+          closeModal("boxModal");
+          showToast("已儲存「" + (box.title || defaultTitle(box)) + "」");
+        });
+
+        document.getElementById("btnResetBox").addEventListener("click", function () {
+          var box = findBox(editingBoxId);
+          if (!box) return;
+          box.done = [];
+          save();
+          renderBox(box.id);
+          closeModal("boxModal");
+          showToast("已重置「" + (box.title || defaultTitle(box)) + "」，全部回到未完成");
+        });
+
+        /* ---------------- Add boxes ---------------- */
+        function addBox(type) {
+          var box = { id: uid(), type: type, title: "", tag: "", seats: [], done: [] };
+          state.boxes.push(box);
+          save();
+          renderBoard();
+          var section = boardEl.querySelector('[data-box-id="' + box.id + '"]');
+          if (section) section.scrollIntoView({ behavior: "smooth", block: "center" });
+          openBoxSettings(box.id);
+        }
+        document.getElementById("btnAddCorrection").addEventListener("click", function () { addBox("correction"); });
+        document.getElementById("btnAddAll").addEventListener("click", function () { addBox("all"); });
+
+
+        /* ---------------- Init ---------------- */
+        if (needsMigrationSave) save();
+        updateStorageWarning();
+        updateDatePill();
+        setInterval(updateDatePill, 60000);
+        renderAll();
+      
+        document.getElementById("btnSync").addEventListener("click", function () {
+          document.getElementById("syncCodeInput").value = getSyncCode();
+          openModal("syncModal");
+        });
+        document.getElementById("btnCopySync").addEventListener("click", function () {
+          var input = document.getElementById("syncCodeInput");
+          input.select();
+          if (navigator.clipboard) navigator.clipboard.writeText(input.value);
+          showToast("已複製同步碼");
+        });
+        document.getElementById("btnApplySync").addEventListener("click", function () {
+          var code = document.getElementById("syncCodeInput").value.trim().toLowerCase();
+          if (code.length < 16) { showToast("同步碼太短，請確認後再試"); return; }
+          try { window.localStorage.setItem(SYNC_CODE_KEY, code); } catch (e) {}
+          lastCloudJSON = "";
+          closeModal("syncModal");
+          pullCloud(true);
+        });
+})();
+    </script>
+  </body>
+</html>
