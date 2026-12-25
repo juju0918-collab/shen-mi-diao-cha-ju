@@ -1,0 +1,18 @@
+{
+  "name": "作業訂正追蹤板",
+  "short_name": "訂正追蹤板",
+  "lang": "zh-Hant",
+  "start_url": "./tracker.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdf3df",
+  "theme_color": "#58b89e",
+  "icons": [
+    {
+      "src": "tracker-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
