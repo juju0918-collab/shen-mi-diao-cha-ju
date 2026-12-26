@@ -1,4 +1,4 @@
-const CACHE='tracker-v4';
+const CACHE='tracker-v5';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./tracker.html','./tracker-manifest.json','./tracker-icon.svg'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',e=>{
