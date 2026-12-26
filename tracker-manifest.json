@@ -9,13 +9,13 @@
   "theme_color": "#58b89e",
   "icons": [
     {
-      "src": "tracker-icon-shiba2-192.png",
+      "src": "tracker-icon-shiba3-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "tracker-icon-shiba2-512.png",
+      "src": "tracker-icon-shiba3-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
