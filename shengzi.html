@@ -45,7 +45,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr .85fr;gap:18p
 <section id="teacher" class="view on">
 <h2>👩‍🏫 教師設定</h2>
 <label style="font-size:21px;font-weight:700">事先輸入生字（答案就是這些字，學生看不到）：</label><br>
-<textarea id="words" rows="2" maxlength="40">犇想謝森</textarea>
+<textarea id="words" rows="2" maxlength="10">犇想謝森</textarea>
 <div id="preview"></div>
 <div class="opts">
 <label>每題分數 <input type="number" id="pts" value="20" min="1" max="100"></label>
@@ -54,7 +54,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr .85fr;gap:18p
 <label><input type="checkbox" id="shuffle" checked style="width:22px;height:22px;vertical-align:-4px"> 題目順序打亂</label>
 </div>
 <div><button class="big" id="goStudent">開始作答 →</button> <button class="big sub" id="qrBtn">📷 學生掃 QR Code</button></div>
-<p style="opacity:.85;font-size:17px">每個字會拆出全部部件旋轉顯示，不加混淆部件。紅框字表示查不到部件、會被跳過。</p>
+<p style="opacity:.85;font-size:17px">最多出10個字。紅框字表示查不到部件、會被跳過。</p>
 </section>
 
 <section id="student" class="view">
@@ -106,7 +106,7 @@ function preview(){
 $("words").addEventListener("input",preview);preview();
 function showView(v){$("teacher").classList.toggle("on",v==="t");$("student").classList.toggle("on",v==="s")}
 $("goStudent").onclick=()=>{
-  let chars=[...$("words").value.trim()].filter(c=>DECOMP[c]);
+  let chars=[...$("words").value.trim()].slice(0,10).filter(c=>DECOMP[c]);
   if(!chars.length){alert("沒有可以出題的字，請換幾個字");return}
   if($("shuffle").checked)chars=shuffle(chars);
   queue=chars;idx=0;score=0;correct=0;results=[];hintUsed=0;$("stage").innerHTML="";$("score").textContent="得分 0";showView("s");show();if(!musicOn)$("musicBtn").click();
@@ -174,7 +174,7 @@ $("check").onclick=async()=>{
     ok=confirm(`你寫的是「${answer}」嗎？\n（辨識連線失敗，請老師或同學幫忙確認）`);
   }
   if(ok){correct++;results.push({q:answer,ok:true,note:"＋"+$("pts").value+" 分"});score+=+$("pts").value;$("score").textContent="得分 "+score;
-    $("msg").textContent=`答對了！＋${$("pts").value} 分`;beep(880);setTimeout(next,900)}
+    $("msg").textContent=`答對了！＋${$("pts").value} 分`;chime();setTimeout(next,900)}
   else{startTimer()}
 };
 // QR
@@ -202,9 +202,11 @@ if(location.hash.length>1){
     $("shuffle").checked=p.get("sh")==="1";
     $("goStudent").click();}
 }
+function chime(){try{const ac=new(window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.18,ac.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.12+.5);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.55)})}catch(e){}}
 function beep(f){try{const ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
 // background music
 let musicOn=false;
+document.addEventListener("pointerdown",()=>{if($("student").classList.contains("on")&&!musicOn)$("musicBtn").click()},{once:false});
 $("musicBtn").onclick=()=>{
   if(!musicOn){$("yt").innerHTML='<iframe width="200" height="120" src="https://www.youtube.com/embed/sN09B9pWobk?autoplay=1&loop=1&playlist=sN09B9pWobk" allow="autoplay" frameborder="0"></iframe>';musicOn=true;$("musicBtn").textContent="🔇 關音樂"}
   else{$("yt").innerHTML="";musicOn=false;$("musicBtn").textContent="🎵 音樂"}
