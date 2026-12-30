@@ -56,7 +56,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <div><label for="rateSel">語速</label><select id="rateSel"><option value="0.75">慢一點</option><option value="0.88" selected>正常</option><option value="1">快一點</option></select></div>
 </div>
 <div class="row"><div style="flex:2"><label for="voiceSel">聲音</label><select id="voiceSel"></select></div><div><label>&nbsp;</label><button class="btn" id="testVoiceBtn" type="button" style="width:100%">▶ 試聽</button></div></div>
-<div class="controls"><button class="btn primary big" id="startBtn" type="button">開始聽考</button></div>
+<div class="controls"><button class="btn primary big" id="startBtn" type="button">開始聽考</button><button class="btn big" id="qrBtn" type="button">▦ QR Code</button></div>
 </section>
 
 <section class="card" id="playCard" hidden>
@@ -83,6 +83,8 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <div class="chips" id="chips"></div>
 <div class="voice" id="voiceInfo"></div>
 </section>
+<div id="qrOverlay" style="display:none;position:fixed;inset:0;background:rgba(74,52,40,.55);z-index:50;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;border:3px solid #4a3428;border-radius:24px;padding:24px;text-align:center;max-width:92vw"><div style="font-weight:900;font-size:1.4rem;color:#4a3428;margin-bottom:12px">圈詞聽考</div><div style="width:min(70vw,340px);margin:0 auto"><svg style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg" width="410" height="410" class="segno"><g transform="scale(10)"><path fill="#fff" d="M0 0h41v41h-41z"/><path class="qrline" stroke="#4a3428" d="M2 2.5h7m3 0h1m3 0h5m1 0h2m1 0h3m2 0h1m1 0h7m-37 1h1m5 0h1m5 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h1m2 0h1m2 0h1m5 0h1m-37 1h1m1 0h3m1 0h1m1 0h2m3 0h2m1 0h1m2 0h5m4 0h1m1 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h3m1 0h2m2 0h2m1 0h1m2 0h4m2 0h1m1 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m2 0h1m3 0h1m6 0h1m1 0h3m1 0h1m-37 1h1m5 0h1m1 0h2m3 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m5 0h1m-37 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-29 1h1m1 0h1m3 0h3m2 0h3m1 0h1m2 0h2m-28 1h1m1 0h5m2 0h1m2 0h2m1 0h1m2 0h3m1 0h6m2 0h5m-32 1h1m3 0h1m1 0h1m1 0h2m1 0h3m6 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h1m-34 1h2m1 0h3m3 0h1m2 0h1m2 0h2m1 0h2m4 0h3m2 0h1m3 0h2m-36 1h1m5 0h1m1 0h1m1 0h2m3 0h1m4 0h2m3 0h2m3 0h2m3 0h1m-32 1h3m1 0h3m5 0h1m4 0h1m1 0h7m1 0h5m-33 1h2m1 0h1m1 0h1m2 0h3m2 0h4m1 0h4m3 0h1m1 0h1m-32 1h8m2 0h1m4 0h3m2 0h2m2 0h1m2 0h2m2 0h3m1 0h2m-36 1h1m1 0h1m1 0h1m1 0h2m1 0h1m1 0h2m1 0h1m1 0h2m2 0h1m1 0h2m1 0h2m3 0h2m2 0h2m-37 1h2m2 0h6m2 0h2m2 0h1m2 0h1m2 0h1m1 0h2m3 0h2m1 0h1m1 0h1m-35 1h2m2 0h2m5 0h5m1 0h2m1 0h4m4 0h2m4 0h2m-35 1h6m2 0h1m1 0h1m1 0h4m1 0h2m1 0h2m1 0h2m1 0h5m2 0h3m-36 1h1m1 0h2m2 0h1m1 0h1m5 0h1m2 0h4m4 0h5m2 0h1m2 0h1m-37 1h3m2 0h2m2 0h2m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h7m1 0h3m-34 1h2m1 0h2m1 0h1m1 0h1m2 0h2m2 0h1m1 0h4m1 0h1m1 0h1m7 0h1m-33 1h1m1 0h1m1 0h5m3 0h4m1 0h1m2 0h2m3 0h2m1 0h5m1 0h2m-36 1h2m2 0h1m2 0h2m1 0h1m1 0h4m2 0h3m2 0h1m1 0h2m1 0h4m3 0h1m-37 1h1m2 0h4m2 0h6m3 0h2m2 0h1m2 0h4m1 0h1m1 0h1m1 0h3m-37 1h1m6 0h1m1 0h1m1 0h2m2 0h2m6 0h1m1 0h1m2 0h1m2 0h1m2 0h1m-35 1h1m1 0h1m3 0h2m6 0h1m6 0h1m3 0h4m6 0h2m-37 1h1m2 0h3m1 0h3m1 0h1m1 0h1m2 0h1m4 0h1m1 0h2m1 0h2m4 0h1m3 0h1m-37 1h1m1 0h7m4 0h2m2 0h1m4 0h1m1 0h11m-27 1h1m1 0h3m1 0h1m1 0h4m2 0h2m1 0h1m2 0h1m3 0h2m-34 1h7m2 0h3m1 0h1m1 0h3m3 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3m-37 1h1m5 0h1m1 0h2m2 0h1m1 0h6m1 0h2m4 0h2m3 0h2m1 0h2m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m5 0h2m1 0h8m1 0h2m-36 1h1m1 0h3m1 0h1m1 0h1m2 0h5m1 0h2m2 0h1m1 0h1m1 0h1m3 0h2m1 0h2m2 0h1m-37 1h1m1 0h3m1 0h1m1 0h3m1 0h2m1 0h3m3 0h2m3 0h1m2 0h1m4 0h3m-37 1h1m5 0h1m2 0h3m1 0h3m2 0h1m1 0h3m1 0h1m3 0h2m2 0h1m3 0h1m-37 1h7m1 0h1m3 0h1m1 0h2m1 0h3m2 0h5m2 0h1m2 0h5"/></g></svg>
+</div><div style="margin:12px 0;color:#4a3428;font-weight:700;word-break:break-all">https://juju0918-collab.github.io/shen-mi-diao-cha-ju/quanci-listen.html</div><button class="btn primary" id="qrClose" type="button">關閉</button></div></div>
 <footer>瑞穗國小張老師設計</footer>
 </div>
 <script>
@@ -234,4 +236,7 @@ $('stopBtn').addEventListener('click',function(){stopAll('已停止。');});
 $('restartBtn').addEventListener('click',function(){stopAll();idx=0;done={};render();$('status').textContent='回到第一題，按「自動播放」或「手動播放」開始。';});
 $('backBtn').addEventListener('click',function(){stopAll();$('playCard').hidden=true;$('setupCard').hidden=false;window.scrollTo(0,0);});
 })();
+$('qrBtn').addEventListener('click',function(){$('qrOverlay').style.display='flex';});
+$('qrClose').addEventListener('click',function(){$('qrOverlay').style.display='none';});
+$('qrOverlay').addEventListener('click',function(e){if(e.target===this)this.style.display='none';});
 </script></body></html>
