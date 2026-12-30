@@ -77,7 +77,6 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <button class="btn" id="nextBtn" type="button">下一題</button>
 <button class="btn" id="stopBtn" type="button">停止</button>
 <button class="btn" id="restartBtn" type="button">從頭開始</button>
-<button class="btn" id="showBtn" type="button">顯示圈詞</button>
 <button class="btn" id="backBtn" type="button">回老師設定</button>
 </div>
 <div class="chips" id="chips"></div>
@@ -88,7 +87,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
-var words=[],idx=0,playing=false,auto=false,showWord=false,timers=[],done={};
+var words=[],idx=0,playing=false,auto=false,timers=[],done={};
 var d=new Date(),wk='日一二三四五六'[d.getDay()];
 $('datePill').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+wk+'）';
 function parseWords(){
@@ -134,13 +133,11 @@ function speak(text,cb){
 function render(){
   $('qnum').textContent=idx+1;
   $('qof').textContent='第 '+(idx+1)+' 題 / 共 '+words.length+' 題';
-  $('wordShow').textContent=showWord?words[idx]:'';
   $('bar').style.width=(words.length?((idx)/words.length*100):0)+'%';
   var chips=$('chips').children;
   for(var i=0;i<chips.length;i++){
     chips[i].className='chip'+(i===idx?' now':(done[i]?' done':''));
   }
-  $('showBtn').textContent=showWord?'隱藏圈詞':'顯示圈詞';
 }
 function speakWord(times,then){
   var n=0;
@@ -173,8 +170,8 @@ function autoStep(){
     if(!auto)return;
     if(idx>=words.length-1){
       auto=false;playing=false;$('bar').style.width='100%';
-      $('status').textContent='全部唸完了，辛苦了！可以按「從頭開始」再聽一次。';
-      speak('全部唸完了');
+      $('status').textContent='圈詞共'+words.length+'個，寫完後再檢查一次。';
+      speak('圈詞共'+words.length+'個，寫完後再檢查一次。');
       return;
     }
     $('status').textContent='寫字時間，下一題快來了…';
@@ -190,7 +187,7 @@ function stopAll(msg){
 $('startBtn').addEventListener('click',function(){
   words=parseWords();
   if(!words.length){alert('請先輸入圈詞喔');$('wordsInput').focus();return;}
-  idx=0;done={};showWord=false;save();
+  idx=0;done={};save();
   $('playTitle').textContent=$('titleInput').value.trim()||'圈詞聽考';
   $('chips').innerHTML='';
   words.forEach(function(_,i){
@@ -214,7 +211,6 @@ $('nextBtn').addEventListener('click',function(){
 });
 $('stopBtn').addEventListener('click',function(){stopAll('已停止。');});
 $('restartBtn').addEventListener('click',function(){stopAll();idx=0;done={};render();$('status').textContent='回到第一題，按「自動播放」或「手動播放」開始。';});
-$('showBtn').addEventListener('click',function(){showWord=!showWord;render();});
 $('backBtn').addEventListener('click',function(){stopAll();$('playCard').hidden=true;$('setupCard').hidden=false;window.scrollTo(0,0);});
 })();
 </script></body></html>
