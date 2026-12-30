@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>圈詞聽考</title>
+<style>
+:root{--bg:#fdf3df;--surface:#fffdf8;--ink:#4a3428;--brown:#5a4033;--muted:#8a6d5c;--line:#e3cdb2;--mint:#58b89e;--mint-dark:#3d9480;--pink:#ef8fab;--pink-soft:#ffe6ee;--amber:#f6c453}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background-color:var(--bg);background-image:radial-gradient(rgba(232,190,140,.55) 1.7px,transparent 1.8px),radial-gradient(rgba(244,214,175,.6) 1.4px,transparent 1.5px);background-size:28px 28px;background-position:0 0,14px 14px}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(2.1rem,4vw,3.1rem);font-weight:900;letter-spacing:.02em}
+.pill{padding:7px 22px;border-radius:999px;border:3px solid var(--brown);background:#dcf3ec;font-size:clamp(1.1rem,1.7vw,1.4rem);font-weight:900;box-shadow:0 3px 0 rgba(90,64,51,.35)}
+.sub{margin:6px 0 0;color:var(--muted);font-weight:500;font-size:1.1rem}
+.card{background:var(--surface);border:3px solid var(--line);border-radius:28px;padding:22px;margin-top:22px;box-shadow:0 6px 0 rgba(90,64,51,.12)}
+.card h2{margin:0 0 14px;font-size:1.6rem;font-weight:900}
+label{font-weight:900;font-size:1.1rem;display:block;margin:14px 0 6px}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:1.2rem;padding:12px 14px;border:3px solid var(--line);border-radius:16px;background:#fff;color:var(--ink)}
+textarea{min-height:170px;line-height:1.7;resize:vertical}
+.hint{color:var(--muted);font-size:1rem;margin-top:6px}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row>div{flex:1 1 180px}
+.btn{font:inherit;cursor:pointer;border-radius:999px;border:3px solid var(--brown);background:var(--surface);color:var(--ink);font-weight:900;font-size:1.25rem;padding:12px 26px;box-shadow:0 3px 0 rgba(90,64,51,.55);transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(90,64,51,.55)}
+.btn.primary{background:var(--mint);color:#fff}.btn.pink{background:var(--pink);color:#fff}.btn.amber{background:var(--amber)}
+.btn.big{font-size:clamp(1.4rem,2.6vw,1.9rem);padding:16px 34px}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.controls{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.stage{text-align:center;padding:10px 0 4px}
+.qnum{display:inline-flex;align-items:center;justify-content:center;width:150px;height:150px;border-radius:50%;background:var(--pink-soft);border:4px solid var(--pink);font-size:4.2rem;font-weight:900;color:var(--brown);box-shadow:0 5px 0 rgba(90,64,51,.25)}
+.qnum.speaking{animation:pulse 1s ease-in-out infinite;background:#dcf3ec;border-color:var(--mint)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.qof{font-size:1.5rem;font-weight:900;margin-top:14px}
+.word{font-size:clamp(2.6rem,7vw,4.6rem);font-weight:900;letter-spacing:.12em;min-height:1.3em;margin-top:6px}
+.status{color:var(--muted);font-weight:700;font-size:1.15rem;min-height:1.5em;margin-top:4px}
+.progress{height:18px;border:3px solid var(--brown);border-radius:999px;background:#fff;overflow:hidden;margin:18px auto 0;max-width:720px}
+.progress>div{height:100%;width:0;background:var(--mint);transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+.chip{width:58px;height:58px;border-radius:50%;border:3px solid var(--brown);background:#fff;font:inherit;font-weight:900;font-size:1.3rem;cursor:pointer;box-shadow:0 3px 0 rgba(90,64,51,.4)}
+.chip.done{background:#dcf3ec;color:var(--mint-dark)}
+.chip.now{background:var(--pink);color:#fff}
+.voice{margin-top:14px;color:var(--muted);font-size:.98rem;text-align:center}
+footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;font-weight:700}
+@media(max-width:640px){.qnum{width:120px;height:120px;font-size:3.4rem}.btn.big{padding:14px 22px}}
+</style></head><body><div class="wrap">
+<header><h1>圈詞聽考</h1><span class="pill" id="datePill"></span></header>
+
+<section class="card" id="setupCard">
+<h2>老師設定</h2>
+<label for="titleInput">標題（例如：第五課圈詞）</label>
+<input type="text" id="titleInput" placeholder="第五課圈詞">
+<label for="wordsInput">圈詞（一個詞一行，也可以用頓號、逗號或空白分開）</label>
+<textarea id="wordsInput" placeholder="例如：&#10;柑橘&#10;豐原&#10;宣傳&#10;判斷"></textarea>
+<div class="hint" id="countHint">目前 0 個圈詞</div>
+<div class="row">
+<div><label for="repeatSel">每個唸幾次</label><select id="repeatSel"><option value="1">1 次</option><option value="2" selected>2 次</option><option value="3">3 次</option></select></div>
+<div><label for="gapSel">自動播放間隔（寫字時間）</label><select id="gapSel"><option value="5">5 秒</option><option value="8" selected>8 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option></select></div>
+<div><label for="rateSel">語速</label><select id="rateSel"><option value="0.75">慢一點</option><option value="0.88" selected>正常</option><option value="1">快一點</option></select></div>
+</div>
+<div class="controls"><button class="btn primary big" id="startBtn" type="button">開始聽考</button></div>
+</section>
+
+<section class="card" id="playCard" hidden>
+<h2 id="playTitle" style="text-align:center">圈詞聽考</h2>
+<div class="stage">
+<div class="qnum" id="qnum">1</div>
+<div class="qof" id="qof">第 1 題 / 共 0 題</div>
+<div class="word" id="wordShow"></div>
+<div class="status" id="status">按「自動播放」或「手動播放」開始</div>
+<div class="progress"><div id="bar"></div></div>
+</div>
+<div class="controls">
+<button class="btn primary big" id="autoBtn" type="button">▶ 自動播放</button>
+<button class="btn pink big" id="manualBtn" type="button">手動播放</button>
+<button class="btn amber big" id="replayBtn" type="button">↻ 重新播放</button>
+</div>
+<div class="controls">
+<button class="btn" id="prevBtn" type="button">上一題</button>
+<button class="btn" id="nextBtn" type="button">下一題</button>
+<button class="btn" id="stopBtn" type="button">停止</button>
+<button class="btn" id="restartBtn" type="button">從頭開始</button>
+<button class="btn" id="showBtn" type="button">顯示圈詞</button>
+<button class="btn" id="backBtn" type="button">回老師設定</button>
+</div>
+<div class="chips" id="chips"></div>
+<div class="voice" id="voiceInfo"></div>
+</section>
+<footer>瑞穗國小張老師設計</footer>
+</div>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var words=[],idx=0,playing=false,auto=false,showWord=false,timers=[],done={};
+var d=new Date(),wk='日一二三四五六'[d.getDay()];
+$('datePill').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+wk+'）';
+function parseWords(){
+  return $('wordsInput').value.split(/[\n\r、，,;；\s]+/).map(function(s){return s.trim()}).filter(Boolean);
+}
+function save(){
+  try{localStorage.setItem('quanci-listen',JSON.stringify({t:$('titleInput').value,w:$('wordsInput').value,r:$('repeatSel').value,g:$('gapSel').value,s:$('rateSel').value}))}catch(e){}
+}
+function load(){
+  try{var o=JSON.parse(localStorage.getItem('quanci-listen')||'null');if(!o)return;
+  $('titleInput').value=o.t||'';$('wordsInput').value=o.w||'';
+  if(o.r)$('repeatSel').value=o.r;if(o.g)$('gapSel').value=o.g;if(o.s)$('rateSel').value=o.s;}catch(e){}
+}
+function refreshCount(){$('countHint').textContent='目前 '+parseWords().length+' 個圈詞';save();}
+['titleInput','wordsInput','repeatSel','gapSel','rateSel'].forEach(function(id){$(id).addEventListener('input',refreshCount);$(id).addEventListener('change',refreshCount);});
+load();refreshCount();
+
+var voice=null;
+function pickVoice(){
+  if(!('speechSynthesis' in window))return;
+  var vs=speechSynthesis.getVoices();
+  var tw=vs.filter(function(v){return /^zh[-_]TW/i.test(v.lang)});
+  var female=/mei-?jia|yating|hsiaochen|xiaoxiao|female|女/i;
+  voice=tw.filter(function(v){return female.test(v.name)})[0]||tw[0]||
+        vs.filter(function(v){return /^zh/i.test(v.lang)&&female.test(v.name)})[0]||
+        vs.filter(function(v){return /^zh/i.test(v.lang)})[0]||null;
+  $('voiceInfo').textContent=voice?('目前聲音：'+voice.name+'（'+voice.lang+'）'):'這台裝置找不到中文聲音，請換 Chrome 或 Edge 再試。';
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+
+function later(fn,ms){timers.push(setTimeout(fn,ms));}
+function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+function speak(text,cb){
+  if(!('speechSynthesis' in window)){if(cb)later(cb,600);return;}
+  var u=new SpeechSynthesisUtterance(text);
+  u.lang='zh-TW';if(voice)u.voice=voice;
+  u.rate=parseFloat($('rateSel').value);u.pitch=1.05;
+  var called=false;function fin(){if(!called){called=true;if(cb)cb();}}
+  u.onend=fin;u.onerror=fin;
+  speechSynthesis.speak(u);
+  later(fin,Math.max(2500,text.length*900)); /* 保險：聲音卡住也往下走 */
+}
+function render(){
+  $('qnum').textContent=idx+1;
+  $('qof').textContent='第 '+(idx+1)+' 題 / 共 '+words.length+' 題';
+  $('wordShow').textContent=showWord?words[idx]:'';
+  $('bar').style.width=(words.length?((idx)/words.length*100):0)+'%';
+  var chips=$('chips').children;
+  for(var i=0;i<chips.length;i++){
+    chips[i].className='chip'+(i===idx?' now':(done[i]?' done':''));
+  }
+  $('showBtn').textContent=showWord?'隱藏圈詞':'顯示圈詞';
+}
+function speakWord(times,then){
+  var n=0;
+  (function once(){
+    if(!playing)return;
+    $('qnum').classList.add('speaking');
+    speak(words[idx],function(){
+      $('qnum').classList.remove('speaking');
+      n++;
+      if(!playing)return;
+      if(n<times)later(once,700);
+      else if(then)then();
+    });
+  })();
+}
+function playCurrent(then){
+  playing=true;render();
+  $('status').textContent='第 '+(idx+1)+' 題，請聽好…';
+  speak('第'+(idx+1)+'題',function(){
+    if(!playing)return;
+    later(function(){speakWord(parseInt($('repeatSel').value,10),function(){
+      done[idx]=true;render();
+      if(then)then();else{playing=false;$('status').textContent='唸完了，可以按「重新播放」再聽一次，或按「下一題」。';}
+    });},400);
+  });
+}
+function autoStep(){
+  if(!auto)return;
+  playCurrent(function(){
+    if(!auto)return;
+    if(idx>=words.length-1){
+      auto=false;playing=false;$('bar').style.width='100%';
+      $('status').textContent='全部唸完了，辛苦了！可以按「從頭開始」再聽一次。';
+      speak('全部唸完了');
+      return;
+    }
+    $('status').textContent='寫字時間，下一題快來了…';
+    later(function(){if(!auto)return;idx++;render();autoStep();},parseInt($('gapSel').value,10)*1000);
+  });
+}
+function stopAll(msg){
+  auto=false;playing=false;clearTimers();
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  $('qnum').classList.remove('speaking');
+  if(msg)$('status').textContent=msg;
+}
+$('startBtn').addEventListener('click',function(){
+  words=parseWords();
+  if(!words.length){alert('請先輸入圈詞喔');$('wordsInput').focus();return;}
+  idx=0;done={};showWord=false;save();
+  $('playTitle').textContent=$('titleInput').value.trim()||'圈詞聽考';
+  $('chips').innerHTML='';
+  words.forEach(function(_,i){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=i+1;
+    b.addEventListener('click',function(){stopAll();idx=i;render();$('status').textContent='第 '+(i+1)+' 題，按「手動播放」聽這一題。';});
+    $('chips').appendChild(b);
+  });
+  $('setupCard').hidden=true;$('playCard').hidden=false;
+  pickVoice();render();
+  $('status').textContent='按「自動播放」會一題一題唸下去；「手動播放」只唸這一題。';
+  window.scrollTo(0,0);
+});
+$('autoBtn').addEventListener('click',function(){stopAll();auto=true;autoStep();});
+$('manualBtn').addEventListener('click',function(){stopAll();playCurrent(null);});
+$('replayBtn').addEventListener('click',function(){stopAll();playCurrent(null);});
+$('prevBtn').addEventListener('click',function(){stopAll();if(idx>0)idx--;render();$('status').textContent='第 '+(idx+1)+' 題，按「手動播放」聽這一題。';});
+$('nextBtn').addEventListener('click',function(){
+  stopAll();
+  if(idx<words.length-1){idx++;render();$('status').textContent='第 '+(idx+1)+' 題，按「手動播放」聽這一題。';}
+  else $('status').textContent='已經是最後一題了。';
+});
+$('stopBtn').addEventListener('click',function(){stopAll('已停止。');});
+$('restartBtn').addEventListener('click',function(){stopAll();idx=0;done={};render();$('status').textContent='回到第一題，按「自動播放」或「手動播放」開始。';});
+$('showBtn').addEventListener('click',function(){showWord=!showWord;render();});
+$('backBtn').addEventListener('click',function(){stopAll();$('playCard').hidden=true;$('setupCard').hidden=false;window.scrollTo(0,0);});
+})();
+</script></body></html>
