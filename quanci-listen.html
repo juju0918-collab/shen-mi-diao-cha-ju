@@ -55,6 +55,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <div><label for="gapSel">自動播放間隔（寫字時間）</label><select id="gapSel"><option value="5">5 秒</option><option value="8" selected>8 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option></select></div>
 <div><label for="rateSel">語速</label><select id="rateSel"><option value="0.75">慢一點</option><option value="0.88" selected>正常</option><option value="1">快一點</option></select></div>
 </div>
+<div class="row"><div style="flex:2"><label for="voiceSel">聲音（台灣女生口音）</label><select id="voiceSel"></select></div><div><label>&nbsp;</label><button class="btn" id="testVoiceBtn" type="button" style="width:100%">▶ 試聽</button></div></div>
 <div class="controls"><button class="btn primary big" id="startBtn" type="button">開始聽考</button></div>
 </section>
 
@@ -87,6 +88,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
+var savedVoice='';
 var words=[],idx=0,playing=false,auto=false,timers=[],done={};
 var d=new Date(),wk='日一二三四五六'[d.getDay()];
 $('datePill').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+wk+'）';
@@ -94,12 +96,12 @@ function parseWords(){
   return $('wordsInput').value.split(/[\n\r、，,;；\s]+/).map(function(s){return s.trim()}).filter(Boolean);
 }
 function save(){
-  try{localStorage.setItem('quanci-listen',JSON.stringify({t:$('titleInput').value,w:$('wordsInput').value,r:$('repeatSel').value,g:$('gapSel').value,s:$('rateSel').value}))}catch(e){}
+  try{localStorage.setItem('quanci-listen',JSON.stringify({t:$('titleInput').value,w:$('wordsInput').value,r:$('repeatSel').value,g:$('gapSel').value,s:$('rateSel').value,v:$('voiceSel').value}))}catch(e){}
 }
 function load(){
   try{var o=JSON.parse(localStorage.getItem('quanci-listen')||'null');if(!o)return;
   $('titleInput').value=o.t||'';$('wordsInput').value=o.w||'';
-  if(o.r)$('repeatSel').value=o.r;if(o.g)$('gapSel').value=o.g;if(o.s)$('rateSel').value=o.s;}catch(e){}
+  if(o.r)$('repeatSel').value=o.r;if(o.g)$('gapSel').value=o.g;if(o.s)$('rateSel').value=o.s;if(o.v)savedVoice=o.v;}catch(e){}
 }
 function refreshCount(){$('countHint').textContent='目前 '+parseWords().length+' 個圈詞';save();}
 ['titleInput','wordsInput','repeatSel','gapSel','rateSel'].forEach(function(id){$(id).addEventListener('input',refreshCount);$(id).addEventListener('change',refreshCount);});
@@ -109,14 +111,35 @@ var voice=null;
 function pickVoice(){
   if(!('speechSynthesis' in window))return;
   var vs=speechSynthesis.getVoices();
-  var tw=vs.filter(function(v){return /^zh[-_]TW/i.test(v.lang)});
-  var female=/mei-?jia|yating|hsiaochen|xiaoxiao|female|女/i;
-  voice=tw.filter(function(v){return female.test(v.name)})[0]||tw[0]||
-        vs.filter(function(v){return /^zh/i.test(v.lang)&&female.test(v.name)})[0]||
-        vs.filter(function(v){return /^zh/i.test(v.lang)})[0]||null;
+  var female=/mei-?jia|yating|ya-?ting|hsiaochen|hsiaoyu|hanhan|xiaoxiao|female|女/i;
+  var zh=vs.filter(function(v){return /^zh/i.test(v.lang)});
+  zh.sort(function(a,b){
+    var ta=/^zh[-_]TW/i.test(a.lang)?0:1,tb=/^zh[-_]TW/i.test(b.lang)?0:1;
+    if(ta!==tb)return ta-tb;
+    var fa=female.test(a.name)?0:1,fb=female.test(b.name)?0:1;
+    return fa-fb;
+  });
+  var sel=$('voiceSel'),cur=sel.value||savedVoice;
+  sel.innerHTML='';
+  zh.forEach(function(v){
+    var o=document.createElement('option');
+    o.value=v.name;o.textContent=v.name.replace(/^Microsoft\s+/,'')+'（'+v.lang+'）';
+    sel.appendChild(o);
+  });
+  if(cur&&zh.some(function(v){return v.name===cur}))sel.value=cur;
+  voice=zh.filter(function(v){return v.name===sel.value})[0]||zh[0]||null;
   $('voiceInfo').textContent=voice?('目前聲音：'+voice.name+'（'+voice.lang+'）'):'這台裝置找不到中文聲音，請換 Chrome 或 Edge 再試。';
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+$('voiceSel').addEventListener('change',function(){pickVoice();save();});
+$('testVoiceBtn').addEventListener('click',function(){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance('第1題，柑橘。柑橘。圈詞共10個，寫完後再檢查一次。');
+  u.lang='zh-TW';if(voice)u.voice=voice;
+  u.rate=parseFloat($('rateSel').value);u.pitch=1.05;
+  speechSynthesis.speak(u);
+});
 
 function later(fn,ms){timers.push(setTimeout(fn,ms));}
 function clearTimers(){timers.forEach(clearTimeout);timers=[];}
