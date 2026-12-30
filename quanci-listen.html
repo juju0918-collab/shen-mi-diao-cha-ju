@@ -112,7 +112,8 @@ function pickVoice(){
   if(!('speechSynthesis' in window))return;
   var vs=speechSynthesis.getVoices();
   var female=/mei-?jia|yating|ya-?ting|hsiaochen|hsiaoyu|hanhan|xiaoxiao|female|女/i;
-  var zh=vs.filter(function(v){return /^zh/i.test(v.lang)});
+  var twName=/yating|ya-?ting|hsiaochen|hsiaoyu|hanhan|mei-?jia|雅婷|曉臻|曉雨|涵涵|美佳/i;
+  var zh=vs.filter(function(v){return /^zh[-_]TW/i.test(v.lang)||twName.test(v.name)});
   zh.sort(function(a,b){
     var ta=/^zh[-_]TW/i.test(a.lang)?0:1,tb=/^zh[-_]TW/i.test(b.lang)?0:1;
     if(ta!==tb)return ta-tb;
@@ -128,7 +129,7 @@ function pickVoice(){
   });
   if(cur&&zh.some(function(v){return v.name===cur}))sel.value=cur;
   voice=zh.filter(function(v){return v.name===sel.value})[0]||zh[0]||null;
-  $('voiceInfo').textContent=voice?('目前聲音：'+voice.name+'（'+voice.lang+'）'):'這台裝置找不到中文聲音，請換 Chrome 或 Edge 再試。';
+  $('voiceInfo').textContent=voice?('目前聲音：'+voice.name+'（'+voice.lang+'）'):'這台裝置找不到台灣語音，請換 Chrome 或 Edge 再試。';
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 $('voiceSel').addEventListener('change',function(){pickVoice();save();});
