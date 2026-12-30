@@ -55,7 +55,7 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <div><label for="gapSel">自動播放間隔（寫字時間）</label><select id="gapSel"><option value="5">5 秒</option><option value="8" selected>8 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option></select></div>
 <div><label for="rateSel">語速</label><select id="rateSel"><option value="0.75">慢一點</option><option value="0.88" selected>正常</option><option value="1">快一點</option></select></div>
 </div>
-<div class="row"><div style="flex:2"><label for="voiceSel">聲音（台灣女生口音）</label><select id="voiceSel"></select></div><div><label>&nbsp;</label><button class="btn" id="testVoiceBtn" type="button" style="width:100%">▶ 試聽</button></div></div>
+<div class="row"><div style="flex:2"><label for="voiceSel">聲音</label><select id="voiceSel"></select></div><div><label>&nbsp;</label><button class="btn" id="testVoiceBtn" type="button" style="width:100%">▶ 試聽</button></div></div>
 <div class="controls"><button class="btn primary big" id="startBtn" type="button">開始聽考</button></div>
 </section>
 
@@ -111,24 +111,21 @@ var voice=null;
 function pickVoice(){
   if(!('speechSynthesis' in window))return;
   var vs=speechSynthesis.getVoices();
-  var female=/mei-?jia|yating|ya-?ting|hsiaochen|hsiaoyu|hanhan|xiaoxiao|female|女/i;
-  var twName=/yating|ya-?ting|hsiaochen|hsiaoyu|hanhan|mei-?jia|雅婷|曉臻|曉雨|涵涵|美佳/i;
-  var zh=vs.filter(function(v){return /^zh[-_]TW/i.test(v.lang)||twName.test(v.name)});
-  zh.sort(function(a,b){
-    var ta=/^zh[-_]TW/i.test(a.lang)?0:1,tb=/^zh[-_]TW/i.test(b.lang)?0:1;
-    if(ta!==tb)return ta-tb;
-    var fa=female.test(a.name)?0:1,fb=female.test(b.name)?0:1;
-    return fa-fb;
-  });
+  var tw=vs.filter(function(v){return /^zh[-_]TW/i.test(v.lang)});
+  function find(re){return tw.filter(function(v){return re.test(v.name)})[0]||vs.filter(function(v){return re.test(v.name)})[0]||null;}
+  var female=find(/yating|ya-?ting|雅婷/i)||find(/hsiaochen|hsiaoyu|hanhan|mei-?jia|曉臻|曉雨|涵涵|美佳/i)||tw[0]||null;
+  var male=find(/yunjhe|yun-?jhe|zhiwei|zhi-?wei|雲哲|志偉/i)||tw.filter(function(v){return v!==female})[0]||null;
   var sel=$('voiceSel'),cur=sel.value||savedVoice;
   sel.innerHTML='';
-  zh.forEach(function(v){
-    var o=document.createElement('option');
-    o.value=v.name;o.textContent=v.name.replace(/^Microsoft\s+/,'')+'（'+v.lang+'）';
-    sel.appendChild(o);
+  var opts=[['female','雅婷女老師',female],['male','男老師',male]];
+  opts.forEach(function(o){
+    var el=document.createElement('option');
+    el.value=o[0];el.textContent=o[1]+(o[2]?'（'+o[2].name.replace(/^Microsoft\s+/,'')+'）':'（這台裝置沒有）');
+    el.disabled=!o[2];
+    sel.appendChild(el);
   });
-  if(cur&&zh.some(function(v){return v.name===cur}))sel.value=cur;
-  voice=zh.filter(function(v){return v.name===sel.value})[0]||zh[0]||null;
+  if(cur==='male'&&male)sel.value='male';else sel.value='female';
+  voice=sel.value==='male'?male:female;
   $('voiceInfo').textContent=voice?('目前聲音：'+voice.name+'（'+voice.lang+'）'):'這台裝置找不到台灣語音，請換 Chrome 或 Edge 再試。';
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
@@ -136,7 +133,7 @@ $('voiceSel').addEventListener('change',function(){pickVoice();save();});
 $('testVoiceBtn').addEventListener('click',function(){
   if(!('speechSynthesis' in window))return;
   speechSynthesis.cancel();
-  var u=new SpeechSynthesisUtterance('第1題，柑橘。柑橘。圈詞共10個，寫完後再檢查一次。');
+  var u=new SpeechSynthesisUtterance('第一題，迫不及待。');
   u.lang='zh-TW';if(voice)u.voice=voice;
   u.rate=parseFloat($('rateSel').value);u.pitch=1.05;
   speechSynthesis.speak(u);
