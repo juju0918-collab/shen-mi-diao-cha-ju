@@ -81,7 +81,6 @@ footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;fon
 <button class="btn" id="backBtn" type="button">回老師設定</button>
 </div>
 <div class="chips" id="chips"></div>
-<div class="voice" id="voiceInfo"></div>
 </section>
 <footer>瑞穗國小張老師設計</footer>
 </div>
@@ -117,16 +116,15 @@ function pickVoice(){
   var male=find(/yunjhe|yun-?jhe|zhiwei|zhi-?wei|雲哲|志偉/i)||tw.filter(function(v){return v!==female})[0]||null;
   var sel=$('voiceSel'),cur=sel.value||savedVoice;
   sel.innerHTML='';
-  var opts=[['female','雅婷女老師',female],['male','男老師',male]];
+  var opts=[['female','女老師',female],['male','男老師',male]];
   opts.forEach(function(o){
     var el=document.createElement('option');
-    el.value=o[0];el.textContent=o[1]+(o[2]?'（'+o[2].name.replace(/^Microsoft\s+/,'')+'）':'（這台裝置沒有）');
+    el.value=o[0];el.textContent=o[1];
     el.disabled=!o[2];
     sel.appendChild(el);
   });
   if(cur==='male'&&male)sel.value='male';else sel.value='female';
   voice=sel.value==='male'?male:female;
-  $('voiceInfo').textContent=voice?('目前聲音：'+voice.name+'（'+voice.lang+'）'):'這台裝置找不到台灣語音，請換 Chrome 或 Edge 再試。';
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
 $('voiceSel').addEventListener('change',function(){pickVoice();save();});
