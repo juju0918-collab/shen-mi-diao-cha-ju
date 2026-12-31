@@ -2391,7 +2391,7 @@ var qrcode = function() {
 (function(){
 var $=function(id){return document.getElementById(id)};
 var savedVoice='';
-var words=[],idx=0,playing=false,auto=false,timers=[],done={};
+var words=[],idx=0,playing=false,auto=false,manualMode=false,timers=[],done={};
 var d=new Date(),wk='日一二三四五六'[d.getDay()];
 $('datePill').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+wk+'）';
 function parseWords(){
@@ -2514,7 +2514,7 @@ $('startBtn').addEventListener('click',function(){
   $('chips').innerHTML='';
   words.forEach(function(_,i){
     var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=i+1;
-    b.addEventListener('click',function(){stopAll();idx=i;render();$('status').textContent='第 '+(i+1)+' 題，按「手動播放」聽這一題。';});
+    b.addEventListener('click',function(){stopAll();idx=i;render();if(manualMode){playCurrent(null);}else{$('status').textContent='第 '+(i+1)+' 題，按「手動播放」聽這一題。';}});
     $('chips').appendChild(b);
   });
   $('setupCard').hidden=true;$('playCard').hidden=false;
@@ -2522,8 +2522,8 @@ $('startBtn').addEventListener('click',function(){
   $('status').textContent='按「自動播放」會一題一題唸下去；「手動播放」只唸這一題。';
   window.scrollTo(0,0);
 });
-$('autoBtn').addEventListener('click',function(){stopAll();auto=true;autoStep();});
-$('manualBtn').addEventListener('click',function(){stopAll();playCurrent(null);});
+$('autoBtn').addEventListener('click',function(){stopAll();manualMode=false;auto=true;autoStep();});
+$('manualBtn').addEventListener('click',function(){stopAll();manualMode=true;$('status').textContent='手動模式：點下面的題目就會播放該題。';playCurrent(null);});
 $('replayBtn').addEventListener('click',function(){stopAll();playCurrent(null);});
 $('prevBtn').addEventListener('click',function(){stopAll();if(idx>0)idx--;render();$('status').textContent='第 '+(idx+1)+' 題，按「手動播放」聽這一題。';});
 $('nextBtn').addEventListener('click',function(){
