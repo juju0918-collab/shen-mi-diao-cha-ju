@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元元每日任務</title>
+<style>
+:root{--brown:#4a3428;--muted:#8a6f5c;--mint:#58b89e;--mint-dark:#2f7d68;--pink:#ef8fab;--amber:#f6c453}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--brown);
+background:#fdf3df;background-image:radial-gradient(#f3dfba 2.2px,transparent 2.2px);background-size:26px 26px}
+.wrap{max-width:760px;margin:0 auto;padding:22px 16px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(2rem,6vw,2.8rem);letter-spacing:.04em}
+.pill{background:#fff;border:3px solid var(--brown);border-radius:999px;padding:6px 16px;font-weight:900;box-shadow:0 3px 0 rgba(90,64,51,.35)}
+.card{background:#fffdf7;border:3px solid var(--brown);border-radius:26px;padding:22px;margin-top:18px;box-shadow:0 6px 0 rgba(90,64,51,.25)}
+.card h2{margin:0 0 6px;font-size:1.5rem}
+.sub{color:var(--muted);font-weight:700;margin-bottom:14px}
+.task{display:flex;align-items:center;gap:16px;width:100%;text-align:left;font:inherit;cursor:pointer;
+background:#fff;border:3px solid var(--brown);border-radius:20px;padding:16px 18px;margin:12px 0;
+font-size:1.45rem;font-weight:900;color:var(--brown);box-shadow:0 4px 0 rgba(90,64,51,.35)}
+.task:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(90,64,51,.35)}
+.task .icon{font-size:1.9rem;width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;
+background:#fdf3df;border:3px solid var(--brown);border-radius:50%}
+.task .box{margin-left:auto;width:46px;height:46px;flex:none;border:3px solid var(--brown);border-radius:14px;
+display:flex;align-items:center;justify-content:center;font-size:1.7rem;color:#fff;background:#fff}
+.task.done{background:#dcf3ec}
+.task.done .name{text-decoration:line-through;text-decoration-thickness:3px;color:var(--mint-dark)}
+.task.done .box{background:var(--mint)}
+.progress{height:22px;border:3px solid var(--brown);border-radius:999px;background:#fff;overflow:hidden;margin:16px 0 6px}
+.progress div{height:100%;width:0;background:repeating-linear-gradient(45deg,var(--mint) 0 16px,#6fc7ad 16px 32px);transition:width .35s}
+.ptext{text-align:center;font-weight:900;font-size:1.15rem}
+.celebrate{display:none;text-align:center;background:#fff3d6;border:3px dashed var(--amber);border-radius:20px;
+padding:16px;margin-top:16px;font-size:1.5rem;font-weight:900}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.navbtn{font:inherit;font-weight:900;cursor:pointer;background:#fff;border:3px solid var(--brown);border-radius:999px;
+padding:8px 18px;box-shadow:0 3px 0 rgba(90,64,51,.35);color:var(--brown)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+.dow{text-align:center;font-weight:900;color:var(--muted)}
+.day{aspect-ratio:1;border:3px solid #e8d5b5;border-radius:16px;background:#fff;cursor:pointer;font:inherit;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--brown);padding:2px}
+.day .d{font-weight:900;font-size:1.15rem;line-height:1}
+.day .m{font-size:.95rem;line-height:1.1;font-weight:900}
+.day.today{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink) inset}
+.day.sel{background:#ffeef4;border-color:var(--brown)}
+.day.full{background:#dcf3ec;border-color:var(--mint)}
+.day.part{background:#fff3d6}
+.day.blank{border:none;background:transparent;cursor:default}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-weight:700}
+footer{text-align:center;margin-top:26px;color:var(--muted);font-size:.95rem;font-weight:700}
+@media(max-width:560px){.task{font-size:1.25rem;padding:13px 14px}.task .icon{width:44px;height:44px;font-size:1.5rem}
+.day .d{font-size:1rem}.day .m{font-size:.8rem}}
+</style></head><body>
+<div class="wrap">
+<header><h1>⭐ 元元每日任務</h1><span class="pill" id="datePill"></span></header>
+
+<section class="card">
+<h2 id="dayTitle">今天的任務</h2>
+<div class="sub">做完一項，就點一下打勾 ✓</div>
+<div id="tasks"></div>
+<div class="progress"><div id="bar"></div></div>
+<div class="ptext" id="ptext"></div>
+<div class="celebrate" id="celebrate">🎉 全部完成了，元元好棒！🎉</div>
+</section>
+
+<section class="card">
+<div class="cal-head">
+<button class="navbtn" id="prevM" type="button">‹ 上個月</button>
+<h2 id="calTitle" style="margin:0"></h2>
+<button class="navbtn" id="nextM" type="button">下個月 ›</button>
+</div>
+<div class="cal" id="cal"></div>
+<div class="legend"><span>⭐ 全部完成</span><span>🟡 完成一部分（數字是完成幾項）</span><span>點日期可以看那一天</span></div>
+</section>
+<footer>元元加油，每天都完成任務！</footer>
+</div>
+<script>
+(function(){
+var TASKS=[['✏️','寫功課'],['👩','拿功課給媽媽檢查'],['🪢','跳繩'],['🛁','洗澡'],['🍽️','放餐具'],['🌿','喝中藥'],['📝','寫複習卷']];
+var $=function(id){return document.getElementById(id)};
+function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+var today=new Date();today.setHours(0,0,0,0);
+var sel=new Date(today),calY=today.getFullYear(),calM=today.getMonth();
+var data={};
+try{data=JSON.parse(localStorage.getItem('yuanyuan-daily')||'{}')}catch(e){}
+function save(){try{localStorage.setItem('yuanyuan-daily',JSON.stringify(data))}catch(e){}}
+function state(k){if(!data[k])data[k]=TASKS.map(function(){return false});return data[k]}
+var wk='日一二三四五六';
+$('datePill').textContent=(today.getMonth()+1)+'月'+today.getDate()+'日（'+wk[today.getDay()]+'）';
+function renderDay(){
+  var k=key(sel),st=state(k);
+  $('dayTitle').textContent=(k===key(today)?'今天':(sel.getMonth()+1)+'月'+sel.getDate()+'日（'+wk[sel.getDay()]+'）')+'的任務';
+  var box=$('tasks');box.innerHTML='';
+  TASKS.forEach(function(t,i){
+    var b=document.createElement('button');b.type='button';
+    b.className='task'+(st[i]?' done':'');
+    b.innerHTML='<span class="icon">'+t[0]+'</span><span class="name">'+(i+1)+'. '+t[1]+'</span><span class="box">'+(st[i]?'✓':'')+'</span>';
+    b.addEventListener('click',function(){st[i]=!st[i];save();renderDay();renderCal();});
+    box.appendChild(b);
+  });
+  var done=st.filter(Boolean).length;
+  $('bar').style.width=(done/TASKS.length*100)+'%';
+  $('ptext').textContent='完成 '+done+' / '+TASKS.length+' 項';
+  $('celebrate').style.display=done===TASKS.length?'block':'none';
+}
+function renderCal(){
+  $('calTitle').textContent=calY+' 年 '+(calM+1)+' 月';
+  var cal=$('cal');cal.innerHTML='';
+  '日一二三四五六'.split('').forEach(function(w){
+    var d=document.createElement('div');d.className='dow';d.textContent=w;cal.appendChild(d);
+  });
+  var first=new Date(calY,calM,1),days=new Date(calY,calM+1,0).getDate();
+  for(var i=0;i<first.getDay();i++){var b=document.createElement('div');b.className='day blank';cal.appendChild(b);}
+  for(var dnum=1;dnum<=days;dnum++){
+    (function(dnum){
+      var date=new Date(calY,calM,dnum),k=key(date),st=data[k];
+      var done=st?st.filter(Boolean).length:0;
+      var b=document.createElement('button');b.type='button';
+      b.className='day'+(done===TASKS.length?' full':(done>0?' part':''))+(k===key(today)?' today':'')+(k===key(sel)?' sel':'');
+      b.innerHTML='<span class="d">'+dnum+'</span><span class="m">'+(done===TASKS.length?'⭐':(done>0?done+'/'+TASKS.length:''))+'</span>';
+      b.addEventListener('click',function(){sel=date;renderDay();renderCal();window.scrollTo({top:0,behavior:'smooth'});});
+      cal.appendChild(b);
+    })(dnum);
+  }
+}
+$('prevM').addEventListener('click',function(){calM--;if(calM<0){calM=11;calY--}renderCal();});
+$('nextM').addEventListener('click',function(){calM++;if(calM>11){calM=0;calY++}renderCal();});
+renderDay();renderCal();
+})();
+</script></body></html>
