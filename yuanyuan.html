@@ -48,6 +48,7 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;gap
 .day.blank{border:none;background:transparent;cursor:default}
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-weight:700}
 footer{text-align:center;margin-top:auto;padding-top:10px;color:var(--muted);font-size:.95rem;font-weight:700}
+.bkbtn{font:inherit;font-weight:900;cursor:pointer;background:#fff;border:3px solid var(--brown);border-radius:999px;padding:6px 16px;margin:8px 4px 0;color:var(--brown);box-shadow:0 3px 0 rgba(90,64,51,.35)}
 @media(max-width:560px){.task{font-size:1.25rem;padding:13px 14px}.task .icon{width:44px;height:44px;font-size:1.5rem}
 .day .d{font-size:1rem}.day .m{font-size:.8rem}}
 </style></head><body>
@@ -74,7 +75,11 @@ footer{text-align:center;margin-top:auto;padding-top:10px;color:var(--muted);fon
 <div class="legend"><span>⭐ 全部完成</span></div>
 </section>
 </div>
-<footer>元元加油，每天都完成任務！</footer>
+<footer>元元加油，每天都完成任務！<br>
+<button class="bkbtn" id="exportBtn" type="button">⬇ 備份紀錄</button>
+<button class="bkbtn" id="importBtn" type="button">⬆ 還原紀錄</button>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+</footer>
 </div>
 <script>
 (function(){
@@ -97,7 +102,29 @@ function renderDay(){
     var b=document.createElement('button');b.type='button';
     b.className='task'+(st[i]?' done':'');
     b.innerHTML='<span class="icon">'+t[0]+'</span><span class="name">'+(i+1)+'. '+t[1]+'</span><span class="box">'+(st[i]?'✓':'')+'</span>';
-    b.addEventListener('click',function(){st[i]=!st[i];save();renderDay();renderCal();});
+    b.addEventListener('click',function(){st[i]=!st[i];save();$('exportBtn').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='元元每日任務備份-'+key(today)+'.json';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+});
+$('importBtn').addEventListener('click',function(){$('importFile').click();});
+$('importFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var obj=JSON.parse(r.result),ok=obj&&typeof obj==='object'&&!Array.isArray(obj);
+      if(ok)for(var k in obj){if(!Array.isArray(obj[k])||obj[k].length!==TASKS.length){ok=false;break;}}
+      if(!ok){alert('這個檔案不是元元每日任務的備份，沒有還原。');return;}
+      if(!confirm('還原會蓋掉目前這台裝置上的紀錄，確定要還原嗎？'))return;
+      data=obj;save();renderDay();renderCal();alert('還原完成！');
+    }catch(err){alert('讀不到這個備份檔，沒有還原。');}
+    e.target.value='';
+  };
+  r.readAsText(f);
+});
+renderDay();renderCal();});
     box.appendChild(b);
   });
   var done=st.filter(Boolean).length;
@@ -120,13 +147,57 @@ function renderCal(){
       var b=document.createElement('button');b.type='button';
       b.className='day'+(done===TASKS.length?' full':(done>0?' part':''))+(k===key(today)?' today':'')+(k===key(sel)?' sel':'');
       b.innerHTML='<span class="d">'+dnum+'</span><span class="m">'+(done===TASKS.length?'⭐':(done>0?done+'/'+TASKS.length:''))+'</span>';
-      b.addEventListener('click',function(){sel=date;renderDay();renderCal();window.scrollTo({top:0,behavior:'smooth'});});
+      b.addEventListener('click',function(){sel=date;$('exportBtn').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='元元每日任務備份-'+key(today)+'.json';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+});
+$('importBtn').addEventListener('click',function(){$('importFile').click();});
+$('importFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var obj=JSON.parse(r.result),ok=obj&&typeof obj==='object'&&!Array.isArray(obj);
+      if(ok)for(var k in obj){if(!Array.isArray(obj[k])||obj[k].length!==TASKS.length){ok=false;break;}}
+      if(!ok){alert('這個檔案不是元元每日任務的備份，沒有還原。');return;}
+      if(!confirm('還原會蓋掉目前這台裝置上的紀錄，確定要還原嗎？'))return;
+      data=obj;save();renderDay();renderCal();alert('還原完成！');
+    }catch(err){alert('讀不到這個備份檔，沒有還原。');}
+    e.target.value='';
+  };
+  r.readAsText(f);
+});
+renderDay();renderCal();window.scrollTo({top:0,behavior:'smooth'});});
       cal.appendChild(b);
     })(dnum);
   }
 }
 $('prevM').addEventListener('click',function(){calM--;if(calM<0){calM=11;calY--}renderCal();});
 $('nextM').addEventListener('click',function(){calM++;if(calM>11){calM=0;calY++}renderCal();});
+$('exportBtn').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='元元每日任務備份-'+key(today)+'.json';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+});
+$('importBtn').addEventListener('click',function(){$('importFile').click();});
+$('importFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var obj=JSON.parse(r.result),ok=obj&&typeof obj==='object'&&!Array.isArray(obj);
+      if(ok)for(var k in obj){if(!Array.isArray(obj[k])||obj[k].length!==TASKS.length){ok=false;break;}}
+      if(!ok){alert('這個檔案不是元元每日任務的備份，沒有還原。');return;}
+      if(!confirm('還原會蓋掉目前這台裝置上的紀錄，確定要還原嗎？'))return;
+      data=obj;save();renderDay();renderCal();alert('還原完成！');
+    }catch(err){alert('讀不到這個備份檔，沒有還原。');}
+    e.target.value='';
+  };
+  r.readAsText(f);
+});
 renderDay();renderCal();
 })();
 </script></body></html>
